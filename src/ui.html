@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Notas</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg">
@@ -20,54 +20,54 @@
     :root{ --bg:#161614; --panel:#1f1f1c; --ink:#ecebe6; --muted:#9b998f; --line:#33322d; }
   }
   *{box-sizing:border-box}
-  body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+  body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
   button,input,select,textarea{font:inherit;color:inherit}
   .app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
   nav{padding:20px 14px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
-  nav h1{font-size:17px;margin:0 8px 14px;letter-spacing:-.01em}
-  nav button{all:unset;cursor:pointer;padding:7px 10px;border-radius:7px;display:flex;justify-content:space-between;font-size:14px}
+  nav h1{font-size:18px;margin:0 8px 14px;letter-spacing:-.01em}
+  nav button{all:unset;cursor:pointer;padding:7px 10px;border-radius:7px;display:flex;justify-content:space-between;font-size:15px}
   nav button:hover{background:var(--line)}
   #projects{display:flex;flex-direction:column;gap:2px}
   nav button.on{background:var(--line);font-weight:600}
-  nav .sec{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 10px 4px}
-  nav .count{color:var(--muted);font-size:12px}
+  nav .sec{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 10px 4px}
+  nav .count{color:var(--muted);font-size:13px}
   nav .spacer{flex:1}
-  nav button.link{color:var(--muted);font-size:13px}
+  nav button.link{color:var(--muted);font-size:14px}
   dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:20px;width:min(520px,calc(100vw - 32px))}
   dialog::backdrop{background:#0006}
-  dialog h3{margin:0 0 6px;font-size:17px}
-  dialog p{margin:0 0 12px;font-size:13.5px;color:var(--muted)}
+  dialog h3{margin:0 0 6px;font-size:18px}
+  dialog p{margin:0 0 12px;font-size:14.5px;color:var(--muted)}
   dialog .copy{display:flex;gap:8px}
-  dialog .copy input{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font:12.5px ui-monospace,Menlo,monospace}
+  dialog .copy input{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font:13.5px ui-monospace,Menlo,monospace}
   dialog .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
   dialog a.btn{color:var(--ink)}
-  dialog .state{font-size:14px;color:var(--ink);font-weight:600}
+  dialog .state{font-size:15px;color:var(--ink);font-weight:600}
   dialog .state.ok{color:var(--ok)} dialog .state.bad{color:var(--p1)}
   dialog .note{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
-  nav a{color:var(--muted);font-size:13px;padding:7px 10px;text-decoration:none}
+  nav a{color:var(--muted);font-size:14px;padding:7px 10px;text-decoration:none}
   main{padding:28px clamp(16px,4vw,56px);max-width:860px;width:100%}
   .top{display:flex;gap:10px;align-items:center;margin-bottom:18px}
-  .top h2{margin:0;font-size:22px;flex:1;letter-spacing:-.01em}
+  .top h2{margin:0;font-size:23px;flex:1;letter-spacing:-.01em}
   .top input{width:220px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
   .add{display:flex;gap:8px;margin-bottom:14px}
   .add input{flex:1;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
   .add input:focus,.top input:focus{outline:2px solid var(--accent);outline-offset:-1px}
-  .hint{font-size:12px;color:var(--muted);margin:-8px 2px 14px}
+  .hint{font-size:13px;color:var(--muted);margin:-8px 2px 14px}
   ul{list-style:none;margin:0;padding:0}
   li.task{display:flex;gap:12px;align-items:flex-start;padding:11px 6px;border-bottom:1px solid var(--line);cursor:pointer}
   li.task:hover{background:color-mix(in srgb,var(--line) 45%,transparent)}
   .chk{all:unset;flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--pc);margin-top:2px;cursor:pointer;display:grid;place-items:center}
   .chk:hover{background:color-mix(in srgb,var(--pc) 15%,transparent)}
   li.done .chk{background:var(--pc)}
-  li.done .chk::after{content:"✓";color:#fff;font-size:11px}
+  li.done .chk::after{content:"✓";color:#fff;font-size:12px}
   li.done .title{text-decoration:line-through;color:var(--muted)}
-  .meta{display:flex;gap:10px;font-size:12.5px;color:var(--muted);margin-top:2px;flex-wrap:wrap}
+  .meta{display:flex;gap:10px;font-size:13.5px;color:var(--muted);margin-top:2px;flex-wrap:wrap}
   .meta .prog{color:var(--p3);font-weight:600}
   .meta .late{color:var(--p1);font-weight:600}
   .meta .proj::before{content:"# "}
   .empty{color:var(--muted);padding:30px 6px;text-align:center}
   /* etiquetas */
-  .tag{display:inline-flex;align-items:center;gap:5px;padding:0 8px;border-radius:99px;font-size:12px;line-height:20px;color:var(--ink);
+  .tag{display:inline-flex;align-items:center;gap:5px;padding:0 8px;border-radius:99px;font-size:13px;line-height:20px;color:var(--ink);
     background:color-mix(in srgb,var(--tc) 16%,transparent);border:1px solid color-mix(in srgb,var(--tc) 45%,transparent)}
   .tag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--tc);flex:none}
   .tag button{all:unset;cursor:pointer;color:var(--muted);padding:0 2px}
@@ -76,76 +76,118 @@
   #tags button::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--tc);flex:none;margin:5px 8px 0 0}
   #tags button span.n{flex:1}
   .tagbox{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
-  .tagbox input{flex:1;min-width:110px;border:0;background:transparent;padding:2px;font-size:13px}
+  .tagbox input{flex:1;min-width:110px;border:0;background:transparent;padding:2px;font-size:14px}
   .tagbox input:focus{outline:none}
   .trow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
   .trow input[type=text]{flex:1;min-width:0;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
   .trow input[type=color]{width:38px;height:34px;padding:2px;border:1px solid var(--line);border-radius:7px;background:var(--bg);cursor:pointer}
-  .trow .count{color:var(--muted);font-size:12px;min-width:20px;text-align:right}
+  .trow .count{color:var(--muted);font-size:13px;min-width:20px;text-align:right}
   #tagRows{max-height:50vh;overflow:auto;margin-bottom:6px}
   /* calendario */
   .calbar{display:flex;gap:6px;align-items:center;margin-bottom:12px}
-  .calbar strong{flex:1;font-size:16px;text-transform:capitalize}
+  .calbar strong{flex:1;font-size:17px;text-transform:capitalize}
   .calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
-  .calgrid .dow{padding:5px 6px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .calgrid .dow{padding:5px 6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
   .calgrid .day{min-height:96px;padding:4px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:2px;min-width:0}
   .calgrid .day.out{background:color-mix(in srgb,var(--line) 35%,transparent)}
   .calgrid .day.out .num{opacity:.45}
-  .calgrid .num{font-size:12px;color:var(--muted);padding:0 2px}
+  .calgrid .num{font-size:13px;color:var(--muted);padding:0 2px}
   .calgrid .day.today .num{background:var(--accent);color:#fff;border-radius:99px;display:inline-block;align-self:flex-start;padding:0 6px;font-weight:600}
-  .calgrid .ev{all:unset;box-sizing:border-box;cursor:pointer;font-size:11.5px;line-height:1.3;padding:1px 5px;border-radius:4px;border-left:3px solid var(--pc);
+  .calgrid .ev{all:unset;box-sizing:border-box;cursor:pointer;font-size:12.5px;line-height:1.3;padding:1px 5px;border-radius:4px;border-left:3px solid var(--pc);
     background:color-mix(in srgb,var(--pc) 14%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%}
   .calgrid .ev:hover{background:color-mix(in srgb,var(--pc) 28%,transparent)}
   .calgrid .ev.done{text-decoration:line-through;color:var(--muted);opacity:.7}
   .calgrid .ev.late{font-weight:600}
-  .calgrid .more{font-size:11px;color:var(--muted);padding:0 4px}
+  .calgrid .more{font-size:12px;color:var(--muted);padding:0 4px}
   /* editor */
   .drawer{position:fixed;top:0;right:0;height:100vh;width:min(560px,100vw);background:var(--panel);border-left:1px solid var(--line);
     transform:translateX(100%);visibility:hidden;transition:transform .18s ease,visibility .18s;display:flex;flex-direction:column;z-index:5}
   .drawer.open{transform:none;visibility:visible;box-shadow:-8px 0 30px #0002}
-  .drawer header{display:flex;gap:8px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
-  .drawer header span{flex:1;color:var(--muted);font-size:13px}
-  .drawer .body{padding:18px;overflow:auto;display:flex;flex-direction:column;gap:14px;flex:1}
-  .drawer input.t{font-size:19px;font-weight:600;border:0;background:transparent;padding:4px 0;width:100%}
+  .drawer header{display:flex;gap:10px;align-items:flex-start;padding:18px 16px 14px 20px;border-bottom:1px solid var(--line)}
+  .drawer .htitle{flex:1;min-width:0}
+  .drawer .sub{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;padding:0 1px;color:var(--muted);font-size:13px}
+  .drawer .close{flex:none;width:44px;height:44px;display:grid;place-items:center;font-size:22px;border-radius:10px;border:1px solid var(--line);padding:0}
+  .drawer .foot{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid var(--line);background:var(--panel)}
+  .drawer .foot .btn{padding:8px 16px;font-weight:600}
+  .drawer .foot .danger{border:1px solid color-mix(in srgb,var(--p1) 40%,transparent);padding:8px 12px;line-height:1}
+  .drawer .body{padding:18px;overflow-x:hidden;overflow-y:auto;display:flex;flex-direction:column;gap:14px;flex:1}
+  .drawer input.t{font-size:22px;line-height:1.25;font-weight:700;letter-spacing:-.01em;border:0;background:transparent;padding:4px 0;width:100%;min-width:0;text-overflow:ellipsis}
   .drawer input.t:focus{outline:none;border-bottom:2px solid var(--accent)}
-  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
-  label input,label select{padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
+  .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:5px;min-width:0}
+  label input,label select{width:100%;min-width:0;max-width:100%;min-height:40px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+  label input:focus,label select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+  input[type=datetime-local]{-webkit-appearance:none;appearance:none}
   .ctxbar{display:flex;align-items:center;gap:6px}
-  .ctxbar strong{flex:1;font-size:13px}
-  .tab{all:unset;cursor:pointer;font-size:12.5px;padding:4px 9px;border-radius:6px;color:var(--muted)}
+  .ctxbar strong{flex:1;font-size:14px}
+  .tab{all:unset;cursor:pointer;font-size:13.5px;padding:4px 9px;border-radius:6px;color:var(--muted)}
   .tab.on{background:var(--line);color:var(--ink)}
   textarea{width:100%;min-height:300px;flex:1;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);
-    font:13.5px/1.55 ui-monospace,"SF Mono",Menlo,monospace}
+    font:14.5px/1.55 ui-monospace,"SF Mono",Menlo,monospace}
   .md{border:1px solid var(--line);border-radius:9px;padding:4px 16px;min-height:300px;overflow:auto}
   .md pre{background:var(--bg);padding:10px;border-radius:7px;overflow:auto}
-  .md code{font-size:13px}
-  .btn{all:unset;cursor:pointer;padding:7px 13px;border-radius:8px;font-size:14px}
+  .md code{font-size:14px}
+  .btn{all:unset;cursor:pointer;padding:7px 13px;border-radius:8px;font-size:15px}
   .btn.primary{background:var(--ink);color:var(--bg)}
   .btn.ghost:hover{background:var(--line)}
   .btn.danger{color:var(--p1)}
-  .saved{font-size:12px;color:var(--ok)}
+  .saved{font-size:13px;color:var(--ok)}
+  .bnav,.sheetbg{display:none}
   @media (max-width:700px){
     .app{grid-template-columns:1fr}
-    nav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px;align-items:center}
-    nav h1,nav .sec,nav .spacer{display:none}
-    nav button{white-space:nowrap}
+    main{padding:16px 14px calc(78px + env(safe-area-inset-bottom))}
+    .top h2{font-size:21px}
     .top input{width:140px}
     .calgrid .day{min-height:64px;padding:2px}
-    .calgrid .ev{font-size:10.5px;padding:0 3px}
-    #tags{flex-direction:row}
+    .calgrid .ev{font-size:11.5px;padding:0 3px}
+    /* barra inferior */
+    .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--panel);
+      border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+    .bnav button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border-radius:10px;
+      color:var(--muted);font-size:11.5px;position:relative;min-height:48px;justify-content:center;-webkit-tap-highlight-color:transparent}
+    .bnav button .ic{font-size:21px;line-height:1.1}
+    .bnav button.on{color:var(--accent);font-weight:600}
+    .bnav .badge{position:absolute;top:2px;left:calc(50% + 6px);background:var(--accent);color:#fff;border-radius:99px;font-size:10.5px;
+      line-height:15px;min-width:15px;padding:0 4px;text-align:center}
+    .bnav .badge:empty{display:none}
+    /* el menú lateral pasa a ser un panel que sube desde la barra */
+    nav{position:fixed;left:0;right:0;bottom:0;z-index:6;max-height:78vh;overflow-y:auto;border:0;border-top:1px solid var(--line);
+      border-radius:16px 16px 0 0;background:var(--panel);padding:16px 14px calc(16px + env(safe-area-inset-bottom));
+      transform:translateY(105%);visibility:hidden;transition:transform .2s ease,visibility .2s;box-shadow:0 -8px 30px #0003}
+    nav.open{transform:none;visibility:visible}
+    .sheetbg{position:fixed;inset:0;background:#0006;z-index:5;opacity:0;pointer-events:none;transition:opacity .2s;display:block}
+    .sheetbg.open{opacity:1;pointer-events:auto}
+    nav h1,nav .spacer,nav .mob-hide{display:none}
+    nav button{padding:11px 10px}
+    nav .sec{margin:14px 10px 6px}
+    #projects,#tags{flex-direction:row;flex-wrap:wrap;gap:6px}
+    #projects button,#tags button{border:1px solid var(--line);border-radius:99px;padding:7px 12px;justify-content:flex-start;gap:6px}
+    #projects button.on,#tags button.on{border-color:var(--accent)}
+    #tags button::before{margin:5px 0 0}
+    nav a{padding:11px 10px}
+    .drawer{z-index:7}
+    .drawer header{padding:14px 12px 12px 16px}
+    .drawer .body{padding:16px 14px;gap:16px}
+    .row{grid-template-columns:minmax(0,1fr);gap:14px}
+    label input,label select{min-height:46px;padding:11px 13px}
+    .tagbox{padding:8px 10px;min-height:46px}
+    textarea{min-height:240px;padding:14px}
+    .drawer .foot{padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+    .drawer .foot .primary{flex:1;text-align:center}
+    .add input,.top input{min-height:46px}
   }
 </style>
 </head>
 <body>
 <div class="app">
+  <div class="sheetbg" id="sheetBg"></div>
   <nav id="nav">
     <h1>✓ Notas</h1>
-    <button data-view="pendientes">Pendientes <span class="count" id="c-pend"></span></button>
-    <button data-view="progreso">En progreso <span class="count" id="c-prog"></span></button>
-    <button data-view="hoy">Recordatorios hoy <span class="count" id="c-hoy"></span></button>
+    <button class="mob-hide" data-view="pendientes">Pendientes <span class="count" id="c-pend"></span></button>
+    <button class="mob-hide" data-view="progreso">En progreso <span class="count" id="c-prog"></span></button>
+    <button class="mob-hide" data-view="hoy">Recordatorios hoy <span class="count" id="c-hoy"></span></button>
     <button data-view="completadas">Completadas</button>
-    <button data-view="calendario">📅 Calendario</button>
+    <button class="mob-hide" data-view="calendario">📅 Calendario</button>
     <div class="sec">Proyectos</div>
     <div id="projects"></div>
     <div class="sec">Etiquetas</div>
@@ -177,17 +219,24 @@
       <div class="hint" style="margin-top:10px">Muestra las tareas según su fecha de vencimiento (📅).</div>
     </section>
   </main>
+  <div class="bnav" id="bnav">
+    <button data-view="pendientes" data-title="Pendientes"><span class="ic">☐</span>Pendientes<span class="badge" id="b-pend"></span></button>
+    <button data-view="progreso" data-title="En progreso"><span class="ic">◐</span>Progreso<span class="badge" id="b-prog"></span></button>
+    <button data-view="hoy" data-title="Recordatorios hoy"><span class="ic">🔔</span>Hoy<span class="badge" id="b-hoy"></span></button>
+    <button data-view="calendario" data-title="📅 Calendario"><span class="ic">📅</span>Calendario</button>
+    <button data-action="more" id="bMore"><span class="ic">☰</span>Más</button>
+  </div>
 </div>
 
 <aside class="drawer" id="drawer" aria-hidden="true">
   <header>
-    <span id="dMeta"></span>
-    <span class="saved" id="dSaved"></span>
-    <button class="btn danger" id="dDelete">Eliminar</button>
-    <button class="btn ghost" id="dClose" aria-label="Cerrar">✕</button>
+    <div class="htitle">
+      <input class="t" id="dTitle" placeholder="Título de la tarea">
+      <div class="sub"><span id="dMeta"></span><span class="saved" id="dSaved"></span></div>
+    </div>
+    <button class="btn ghost close" id="dClose" aria-label="Cerrar">✕</button>
   </header>
   <div class="body">
-    <input class="t" id="dTitle">
     <div class="row">
       <label>Proyecto <input id="dProject" list="projList"></label>
       <label>Prioridad
@@ -209,7 +258,10 @@
     </div>
     <textarea id="dContext" placeholder="Notas, enlaces, decisiones, contexto para Claude…"></textarea>
     <div class="md" id="dPreview" hidden></div>
-    <div><button class="btn primary" id="dSave">Guardar</button></div>
+  </div>
+  <div class="foot">
+    <button class="btn danger" id="dDelete" aria-label="Eliminar tarea" title="Eliminar">🗑</button>
+    <button class="btn primary" id="dSave">Guardar</button>
   </div>
 </aside>
 <datalist id="projList"></datalist>
@@ -363,6 +415,9 @@ async function loadSidebar() {
   $("#c-pend").textContent = pend.length || "";
   $("#c-prog").textContent = prog.length || "";
   $("#c-hoy").textContent = hoy.length || "";
+  $("#b-pend").textContent = pend.length || "";
+  $("#b-prog").textContent = prog.length || "";
+  $("#b-hoy").textContent = hoy.length || "";
   $("#projects").innerHTML = projects.map(p =>
     `<button data-project="${esc(p.project)}" class="${view === "proyecto" && project === p.project ? "on" : ""}"># ${esc(p.project)} <span class="count">${p.n}</span></button>`).join("");
   $("#projList").innerHTML = projects.map(p => `<option value="${esc(p.project)}">`).join("");
@@ -370,19 +425,28 @@ async function loadSidebar() {
     `<button data-tag="${esc(g.name)}" style="--tc:${tagColor(g.name)}" class="${view === "etiqueta" && tagFilter === g.name ? "on" : ""}"><span class="n">${esc(g.name)}</span> <span class="count">${g.n || ""}</span></button>`).join("");
   $("#tagList").innerHTML = allTags.map(g => `<option value="${esc(g.name)}">`).join("");
   if (current) renderDTags();
-  document.querySelectorAll("nav [data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === view));
+  document.querySelectorAll("nav [data-view], #bnav [data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === view));
 }
 
-$("#nav").addEventListener("click", (e) => {
+function setSheet(on) {
+  $("#nav").classList.toggle("open", on); $("#sheetBg").classList.toggle("open", on);
+  $("#bMore").classList.toggle("on", on);
+}
+$("#sheetBg").addEventListener("click", () => setSheet(false));
+function onNavClick(e) {
   const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.action === "calendar") return openCalendar();
-  if (b.dataset.action === "push") return openPush();
-  if (b.dataset.action === "tags") return openTags();
-  if (b.dataset.view) { view = b.dataset.view; project = tagFilter = null; $("#viewTitle").textContent = b.firstChild.textContent.trim(); }
+  if (b.dataset.view || b.dataset.project !== undefined || b.dataset.tag !== undefined) setSheet(false);
+  if (b.dataset.action === "more") return setSheet(!$("#nav").classList.contains("open"));
+  if (b.dataset.action === "calendar") { setSheet(false); return openCalendar(); }
+  if (b.dataset.action === "push") { setSheet(false); return openPush(); }
+  if (b.dataset.action === "tags") { setSheet(false); return openTags(); }
+  if (b.dataset.view) { view = b.dataset.view; project = tagFilter = null; $("#viewTitle").textContent = b.dataset.title || b.firstChild.textContent.trim(); }
   if (b.dataset.project !== undefined) { view = "proyecto"; project = b.dataset.project; tagFilter = null; $("#viewTitle").textContent = "# " + project; }
   if (b.dataset.tag !== undefined) { view = "etiqueta"; tagFilter = b.dataset.tag; project = null; $("#viewTitle").textContent = "🏷 " + tagFilter; }
   load();
-});
+}
+$("#nav").addEventListener("click", onNavClick);
+$("#bnav").addEventListener("click", onNavClick);
 
 let st; $("#search").addEventListener("input", () => { clearTimeout(st); st = setTimeout(load, 200); });
 
@@ -525,7 +589,7 @@ async function save() {
     tags: curTags,
     context: $("#dContext").value,
   }});
-  dirty = false; $("#dSaved").textContent = "Guardado ✓"; load();
+  dirty = false; closeDrawer(); load();
 }
 $("#dSave").addEventListener("click", save);
 $("#dClose").addEventListener("click", closeDrawer);
