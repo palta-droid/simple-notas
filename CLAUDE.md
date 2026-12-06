@@ -134,6 +134,7 @@ Principios para modificarlas:
 - Escapa siempre el texto del usuario con `esc()`. El Markdown se renderiza solo a través de `DOMPurify.sanitize(marked.parse(...))`.
 - Colores con variables CSS en `:root`. Hay modo oscuro con `prefers-color-scheme`.
 - Debe funcionar en el celular (breakpoint en 700px).
+- **Iconos**: no usan emojis ni una librería externa. Al inicio del `<body>` hay un sprite SVG inline con trazos de Lucide (licencia ISC) y se usan como `<svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>`; el `.i` hereda `currentColor`, así que el color lo pone el contenedor. Para un icono nuevo, copia su SVG desde lucide.dev como `<symbol>` en el sprite. Los emojis se mantienen solo en el texto del MCP y en las notificaciones push (las dibuja el sistema operativo).
 - Diálogos del menú: «🔔 Notificaciones» (permiso, suscripción, prueba y estado: activadas / desactivadas / bloqueadas / no soportadas, con nota para iPhone) y «📅 Suscribirse al calendario». En Safari, `Notification.requestPermission()` debe llamarse directo en el clic.
 
 - Vista «📅 Calendario» (`data-view="calendario"`): cuadrícula mensual (semana desde lunes) según `due_at`; `loadCal()` pide `status=todas` con `due_from/due_to`. Clic en una tarea abre el panel.

@@ -23,10 +23,14 @@
   html{background:var(--bg);color-scheme:light dark}
   body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
   button,input,select,textarea{font:inherit;color:inherit}
+  /* Iconos: sprite SVG inline con trazos de Lucide (licencia ISC, https://lucide.dev). Heredan currentColor. */
+  .i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.15em}
+  .lbl{display:inline-flex;align-items:center;gap:7px}
   .app{display:grid;grid-template-columns:220px 1fr;min-height:100vh;min-height:100dvh}
   nav{padding:20px 14px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px;
     position:sticky;top:0;height:100vh;height:100dvh;align-self:start}
-  nav h1{font-size:18px;margin:0 8px 14px;letter-spacing:-.01em;flex:none}
+  nav h1{font-size:18px;margin:0 8px 14px;letter-spacing:-.01em;flex:none;display:flex;align-items:center;gap:7px}
+  nav h1 .i{color:var(--accent);stroke-width:2.6;width:19px;height:19px}
   /* la zona de navegación scrollea sola; cabecera y pie quedan fijos */
   .nscroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:2px;
     scrollbar-width:thin;scrollbar-color:var(--line) transparent;margin:0 -6px;padding:0 6px}
@@ -41,6 +45,7 @@
   nav .sec{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 10px 4px}
   nav .count{color:var(--muted);font-size:13px}
   nav button.link{color:var(--muted);font-size:14px}
+  nav .lbl .i{width:16px;height:16px}
   dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:20px;width:min(520px,calc(100vw - 32px))}
   dialog::backdrop{background:#0006}
   dialog h3{margin:0 0 6px;font-size:18px}
@@ -64,15 +69,19 @@
   .toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);max-width:min(92vw,420px);padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:14px;box-shadow:0 4px 16px #0004;z-index:50;cursor:pointer}
   .toast[hidden]{display:none}
   .hint{font-size:13px;color:var(--muted);margin:-8px 2px 14px}
+  .hint .i{width:15px;height:15px}
   ul{list-style:none;margin:0;padding:0}
   li.task{display:flex;gap:12px;align-items:flex-start;padding:11px 6px;border-bottom:1px solid var(--line);cursor:pointer}
   li.task:hover{background:color-mix(in srgb,var(--line) 45%,transparent)}
   .chk{all:unset;flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--pc);margin-top:2px;cursor:pointer;display:grid;place-items:center}
   .chk:hover{background:color-mix(in srgb,var(--pc) 15%,transparent)}
   li.done .chk{background:var(--pc)}
-  li.done .chk::after{content:"✓";color:#fff;font-size:12px}
+  .chk .i{display:none;width:12px;height:12px;stroke-width:3.4;color:#fff}
+  li.done .chk .i{display:block}
   li.done .title{text-decoration:line-through;color:var(--muted)}
   .meta{display:flex;gap:10px;font-size:13.5px;color:var(--muted);margin-top:2px;flex-wrap:wrap}
+  .meta>span{display:inline-flex;align-items:center;gap:5px}
+  .meta .i{width:15px;height:15px}
   .meta .prog{color:var(--p3);font-weight:600}
   .meta .late{color:var(--p1);font-weight:600}
   .meta .proj::before{content:"# "}
@@ -89,6 +98,7 @@
   #tags button[data-tag]::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--tc);flex:none;margin:5px 8px 0 0}
   #tags button span.n{flex:1}
   #tags .tdel{all:unset;cursor:pointer;color:var(--muted);padding:4px 8px;opacity:0;font-size:13px}
+  #tags .tdel .i{width:14px;height:14px}
   #tags .tr:hover .tdel,#tags .tdel:focus-visible{opacity:1}
   #tags .tdel:hover{color:var(--p1)}
   @media (hover:none){#tags .tdel{opacity:.6}}
@@ -102,6 +112,7 @@
   #tagRows{max-height:50vh;overflow:auto;margin-bottom:6px}
   /* calendario */
   .calbar{display:flex;gap:6px;align-items:center;margin-bottom:12px}
+  .calbar .btn{display:grid;place-items:center;line-height:0;padding:7px 9px}
   .calbar strong{flex:1;font-size:17px;text-transform:capitalize}
   .calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
   .calgrid .dow{padding:5px 6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
@@ -124,6 +135,7 @@
   .drawer .htitle{flex:1;min-width:0}
   .drawer .sub{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;padding:0 1px;color:var(--muted);font-size:13px}
   .drawer .close{flex:none;width:44px;height:44px;display:grid;place-items:center;font-size:22px;border-radius:10px;border:1px solid var(--line);padding:0}
+  .drawer .close .i{width:20px;height:20px}
   .drawer .foot{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid var(--line);background:var(--panel)}
   .drawer .foot .btn{padding:8px 16px;font-weight:600}
   .drawer .foot .danger{border:1px solid color-mix(in srgb,var(--p1) 40%,transparent);padding:8px 12px;line-height:1}
@@ -164,7 +176,8 @@
       border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
     .bnav button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border-radius:10px;
       color:var(--muted);font-size:11.5px;position:relative;min-height:48px;justify-content:center;-webkit-tap-highlight-color:transparent}
-    .bnav button .ic{font-size:21px;line-height:1.1}
+    .bnav button .ic{display:grid;place-items:center;height:22px}
+    .bnav button .ic .i{width:22px;height:22px}
     .bnav button.on{color:var(--accent);font-weight:600}
     .bnav .badge{position:absolute;top:2px;left:calc(50% + 6px);background:var(--accent);color:#fff;border-radius:99px;font-size:10.5px;
       line-height:15px;min-width:15px;padding:0 4px;text-align:center}
@@ -200,25 +213,42 @@
 </style>
 </head>
 <body>
+<!-- Sprite de iconos (trazos de Lucide, ISC). Se usa con <svg class="i"><use href="#i-…"/></svg>. -->
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></symbol>
+  <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></symbol>
+  <symbol id="i-circle-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 12h16"/><path d="M4 6h16"/><path d="M4 18h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></symbol>
+  <symbol id="i-alarm" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+</svg>
 <div class="app">
   <div class="sheetbg" id="sheetBg"></div>
   <nav id="nav">
-    <h1>✓ Notas</h1>
+    <h1><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Notas</h1>
     <div class="nscroll">
       <button class="mob-hide" data-view="pendientes">Pendientes <span class="count" id="c-pend"></span></button>
       <button class="mob-hide" data-view="progreso">En progreso <span class="count" id="c-prog"></span></button>
       <button class="mob-hide" data-view="hoy">Recordatorios hoy <span class="count" id="c-hoy"></span></button>
       <button data-view="completadas">Completadas</button>
-      <button class="mob-hide" data-view="calendario">📅 Calendario</button>
+      <button class="mob-hide" data-view="calendario" data-title="Calendario"><span class="lbl"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>Calendario</span></button>
       <div class="sec">Proyectos</div>
       <div id="projects"></div>
       <div class="sec">Etiquetas</div>
       <div id="tags"></div>
-      <button class="link" data-action="tags">🏷 Gestionar etiquetas</button>
+      <button class="link" data-action="tags"><span class="lbl"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>Gestionar etiquetas</span></button>
     </div>
     <div class="nfoot">
-      <button class="link" data-action="push">🔔 Notificaciones <span class="count" id="pushChip"></span></button>
-      <button class="link" data-action="calendar">📅 Suscribirse al calendario</button>
+      <button class="link" data-action="push"><span class="lbl"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg>Notificaciones</span> <span class="count" id="pushChip"></span></button>
+      <button class="link" data-action="calendar"><span class="lbl"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>Suscribirse al calendario</span></button>
       <a href="/logout">Salir</a>
     </div>
   </nav>
@@ -242,21 +272,21 @@
     <ul id="list"></ul>
     <section id="cal" hidden>
       <div class="calbar">
-        <button class="btn ghost" id="calPrev" aria-label="Mes anterior">‹</button>
+        <button class="btn ghost" id="calPrev" aria-label="Mes anterior"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button>
         <strong id="calTitle"></strong>
         <button class="btn ghost" id="calToday">Hoy</button>
-        <button class="btn ghost" id="calNext" aria-label="Mes siguiente">›</button>
+        <button class="btn ghost" id="calNext" aria-label="Mes siguiente"><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button>
       </div>
       <div class="calgrid" id="calGrid"></div>
-      <div class="hint" style="margin-top:10px">Muestra las tareas según su fecha de vencimiento (📅).</div>
+      <div class="hint" style="margin-top:10px">Muestra las tareas según su fecha de vencimiento <svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>.</div>
     </section>
   </main>
   <div class="bnav" id="bnav">
-    <button data-view="pendientes" data-title="Pendientes"><span class="ic">☐</span>Pendientes<span class="badge" id="b-pend"></span></button>
-    <button data-view="progreso" data-title="En progreso"><span class="ic">◐</span>Progreso<span class="badge" id="b-prog"></span></button>
-    <button data-view="hoy" data-title="Recordatorios hoy"><span class="ic">🔔</span>Hoy<span class="badge" id="b-hoy"></span></button>
-    <button data-view="calendario" data-title="📅 Calendario"><span class="ic">📅</span>Calendario</button>
-    <button data-action="more" id="bMore"><span class="ic">☰</span>Más</button>
+    <button data-view="pendientes" data-title="Pendientes"><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-circle"/></svg></span>Pendientes<span class="badge" id="b-pend"></span></button>
+    <button data-view="progreso" data-title="En progreso"><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-circle-dot"/></svg></span>Progreso<span class="badge" id="b-prog"></span></button>
+    <button data-view="hoy" data-title="Recordatorios hoy"><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg></span>Hoy<span class="badge" id="b-hoy"></span></button>
+    <button data-view="calendario" data-title="Calendario"><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg></span>Calendario</button>
+    <button data-action="more" id="bMore"><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></span>Más</button>
   </div>
 </div>
 
@@ -266,7 +296,7 @@
       <input class="t" id="dTitle" placeholder="Título de la tarea">
       <div class="sub"><span id="dMeta"></span><span class="saved" id="dSaved"></span></div>
     </div>
-    <button class="btn ghost close" id="dClose" aria-label="Cerrar">✕</button>
+    <button class="btn ghost close" id="dClose" aria-label="Cerrar"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="body">
     <div class="row">
@@ -292,7 +322,7 @@
     <div class="md" id="dPreview" hidden></div>
   </div>
   <div class="foot">
-    <button class="btn danger" id="dDelete" aria-label="Eliminar tarea" title="Eliminar">🗑</button>
+    <button class="btn danger" id="dDelete" aria-label="Eliminar tarea" title="Eliminar"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button>
     <button class="btn primary" id="dSave">Guardar</button>
   </div>
 </aside>
@@ -427,15 +457,15 @@ async function load() {
     const late = t.remind_at && t.status !== "completada" && new Date(t.remind_at) < new Date();
     const dueLate = t.due_at && t.status !== "completada" && new Date(t.due_at) < new Date();
     return `<li class="task ${t.status === "completada" ? "done" : ""}" data-id="${t.id}">
-      <button class="chk" style="--pc:${PCOL[t.priority]}" data-chk="${t.id}" aria-label="Completar"></button>
+      <button class="chk" style="--pc:${PCOL[t.priority]}" data-chk="${t.id}" aria-label="Completar"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></button>
       <div><div class="title">${esc(t.title)}</div>
         <div class="meta">
-          ${t.status === "en_progreso" ? '<span class="prog">▶ En progreso</span>' : ""}
-          ${t.remind_at ? `<span class="${late ? "late" : ""}">⏰ ${fmt(t.remind_at)}</span>` : ""}
-          ${t.due_at ? `<span class="${dueLate ? "late" : ""}">📅 ${fmt(t.due_at)}</span>` : ""}
+          ${t.status === "en_progreso" ? '<span class="prog"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>En progreso</span>' : ""}
+          ${t.remind_at ? `<span class="${late ? "late" : ""}"><svg class="i" aria-hidden="true"><use href="#i-alarm"/></svg>${fmt(t.remind_at)}</span>` : ""}
+          ${t.due_at ? `<span class="${dueLate ? "late" : ""}"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>${fmt(t.due_at)}</span>` : ""}
           ${t.project ? `<span class="proj">${esc(t.project)}</span>` : ""}
           ${(t.tags || []).map(g => tagChip(g)).join("")}
-          ${t.context_len ? "<span>📝 contexto</span>" : ""}
+          ${t.context_len ? '<span><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>contexto</span>' : ""}
         </div></div></li>`;
   }).join("");
   loadSidebar();
@@ -456,7 +486,7 @@ async function loadSidebar() {
     `<button data-project="${esc(p.project)}" class="${view === "proyecto" && project === p.project ? "on" : ""}"># ${esc(p.project)} <span class="count">${p.n}</span></button>`).join("");
   $("#projList").innerHTML = projects.map(p => `<option value="${esc(p.project)}">`).join("");
   $("#tags").innerHTML = allTags.map(g =>
-    `<div class="tr" style="--tc:${tagColor(g.name)}"><button data-tag="${esc(g.name)}" class="${view === "etiqueta" && tagFilter === g.name ? "on" : ""}"><span class="n">${esc(g.name)}</span> <span class="count">${g.n || ""}</span></button><button class="tdel" data-deltag="${g.id}" data-name="${esc(g.name)}" aria-label="Eliminar ${esc(g.name)}" title="Eliminar etiqueta">🗑</button></div>`).join("");
+    `<div class="tr" style="--tc:${tagColor(g.name)}"><button data-tag="${esc(g.name)}" class="${view === "etiqueta" && tagFilter === g.name ? "on" : ""}"><span class="n">${esc(g.name)}</span> <span class="count">${g.n || ""}</span></button><button class="tdel" data-deltag="${g.id}" data-name="${esc(g.name)}" aria-label="Eliminar ${esc(g.name)}" title="Eliminar etiqueta"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button></div>`).join("");
   $("#tagList").innerHTML = allTags.map(g => `<option value="${esc(g.name)}">`).join("");
   if (current) renderDTags();
   document.querySelectorAll("nav [data-view], #bnav [data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === view));
@@ -477,7 +507,7 @@ function onNavClick(e) {
   if (b.dataset.action === "tags") { setSheet(false); return openTags(); }
   if (b.dataset.view) { view = b.dataset.view; project = tagFilter = null; $("#viewTitle").textContent = b.dataset.title || b.firstChild.textContent.trim(); }
   if (b.dataset.project !== undefined) { view = "proyecto"; project = b.dataset.project; tagFilter = null; $("#viewTitle").textContent = "# " + project; }
-  if (b.dataset.tag !== undefined) { view = "etiqueta"; tagFilter = b.dataset.tag; project = null; $("#viewTitle").textContent = "🏷 " + tagFilter; }
+  if (b.dataset.tag !== undefined) { view = "etiqueta"; tagFilter = b.dataset.tag; project = null; $("#viewTitle").textContent = "@" + tagFilter; }
   load();
 }
 $("#nav").addEventListener("click", onNavClick);
@@ -579,7 +609,7 @@ function renderTagRows() {
       <input type="color" value="${tagColor(g.name)}" data-f="color" aria-label="Color de ${esc(g.name)}">
       <input type="text" value="${esc(g.name)}" data-f="name" maxlength="32" aria-label="Nombre">
       <span class="count" title="Tareas abiertas">${g.n || ""}</span>
-      <button class="btn danger" data-del aria-label="Eliminar ${esc(g.name)}">🗑</button></div>`).join("")
+      <button class="btn danger" data-del aria-label="Eliminar ${esc(g.name)}"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button></div>`).join("")
     : '<p>Aún no hay etiquetas.</p>';
 }
 function openTags() { renderTagRows(); $("#tagDialog").showModal(); }
@@ -588,7 +618,7 @@ $("#tagRows").addEventListener("change", async (e) => {
   const old = row.dataset.name;
   try {
     const t = await api("/api/tags/" + row.dataset.id, { method: "PATCH", body: { [input.dataset.f]: input.value } });
-    if (view === "etiqueta" && tagFilter.toLowerCase() === old.toLowerCase()) { tagFilter = t.name; $("#viewTitle").textContent = "🏷 " + t.name; }
+    if (view === "etiqueta" && tagFilter.toLowerCase() === old.toLowerCase()) { tagFilter = t.name; $("#viewTitle").textContent = "@" + t.name; }
   } catch {}
   await load(); renderTagRows();
 });
