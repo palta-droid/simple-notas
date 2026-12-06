@@ -53,6 +53,8 @@
   .add{display:flex;gap:8px;margin-bottom:14px}
   .add input{flex:1;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
   .add input:focus,.top input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+  .toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);max-width:min(92vw,420px);padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:14px;box-shadow:0 4px 16px #0004;z-index:50;cursor:pointer}
+  .toast[hidden]{display:none}
   .hint{font-size:13px;color:var(--muted);margin:-8px 2px 14px}
   ul{list-style:none;margin:0;padding:0}
   li.task{display:flex;gap:12px;align-items:flex-start;padding:11px 6px;border-bottom:1px solid var(--line);cursor:pointer}
@@ -201,6 +203,7 @@
     <button class="link" data-action="calendar">📅 Suscribirse al calendario</button>
     <a href="/logout">Salir</a>
   </nav>
+  <div class="toast" id="toast" role="status" hidden></div>
   <main>
     <div class="top">
       <h2 id="viewTitle">Pendientes</h2>
@@ -323,7 +326,7 @@ const tagColor = (name) => /^#[0-9a-f]{6}$/i.test(tagColors[name.toLowerCase()])
 const tagChip = (name, rm) => `<span class="tag" style="--tc:${tagColor(name)}">${esc(name)}${rm !== undefined ? `<button type="button" data-rm="${rm}" aria-label="Quitar ${esc(name)}">×</button>` : ""}</span>`;
 
 async function api(path, opts = {}) {
-  const r = await fetch(path, { headers: { "content-type": "application/json" }, ...opts,
+  const r = await fetch(path, { ...opts, headers: { "content-type": "application/json", ...opts.headers },
     body: opts.body ? JSON.stringify(opts.body) : undefined });
   if (r.status === 401) { location.reload(); throw new Error("401"); }
   const data = await r.json();
@@ -476,7 +479,8 @@ $("#addForm").addEventListener("submit", async (e) => {
   if (!body.project && view === "proyecto") body.project = project;
   body.title = text.replace(/\s+/g, " ").trim();
   if (!body.title) return;
-  await api("/api/tasks", { method: "POST", body });
+  const sub = pushSupported ? await currentSub().catch(() => null) : null;
+  await api("/api/tasks", { method: "POST", body, headers: sub ? { "x-push-endpoint": sub.endpoint } : {} });
   $("#addInput").value = ""; load();
 });
 
@@ -714,10 +718,30 @@ if ("serviceWorker" in navigator) {
   // Clic en una notificación con la app ya abierta: el service worker pide abrir la tarea.
   navigator.serviceWorker.addEventListener("message", (e) => {
     if (e.data && e.data.type === "abrir-tarea") openTask(e.data.id).catch(() => {});
+    if (e.data && e.data.type === "tarea-nueva") { refrescar(true); showToast("Nueva tarea: " + e.data.title, e.data.id); }
   });
 } else renderPush();
 
 load();
+
+// Refresco automático: al volver a la pestaña (con máx. una recarga cada 5 s) y cuando llega un aviso de tarea nueva.
+let ultimaCarga = Date.now(), toastTimer;
+function refrescar(force) {
+  if (!force && Date.now() - ultimaCarga < 5000) return;
+  ultimaCarga = Date.now();
+  load().catch(() => {});
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refrescar(); });
+window.addEventListener("focus", () => refrescar());
+function showToast(text, id) {
+  const t = $("#toast");
+  t.textContent = text; t.hidden = false; t.dataset.id = id || "";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 6000);
+}
+$("#toast").addEventListener("click", (e) => {
+  e.currentTarget.hidden = true;
+  if (e.currentTarget.dataset.id) openTask(e.currentTarget.dataset.id).catch(() => {});
+});
 
 // /?tarea=<id> abre el panel de esa tarea (enlaces del calendario y notificaciones)
 const tareaParam = new URLSearchParams(location.search).get("tarea");

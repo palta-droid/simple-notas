@@ -9,9 +9,29 @@ const fmtHora = (iso) => {
   return hoy ? `hoy ${hora}` : d.toLocaleDateString("es-CL", { day: "numeric", month: "short" }) + " " + hora;
 };
 
+// Safari exige mostrar una notificación en cada push; Chrome y Firefox permiten omitirla si hay una ventana visible.
+const exigeNotificacion = /iPhone|iPad|iPod/.test(self.navigator.userAgent) ||
+  (/Safari/.test(self.navigator.userAgent) && !/Chrome|Chromium|Android|Firefox/.test(self.navigator.userAgent));
+
+// Tarea nueva creada desde otro dispositivo: refresca las ventanas abiertas; sin ventana visible, notifica.
+async function tareaNueva(d) {
+  const wins = (await self.clients.matchAll({ type: "window", includeUncontrolled: true }))
+    .filter((w) => new URL(w.url).origin === self.location.origin);
+  wins.forEach((w) => w.postMessage({ type: "tarea-nueva", id: d.id, title: d.title }));
+  if (wins.some((w) => w.visibilityState === "visible") && !exigeNotificacion) return;
+  await self.registration.showNotification("Nueva tarea", {
+    body: [d.title, d.project && `# ${d.project}`].filter(Boolean).join(" · "),
+    tag: d.tag || "nueva-tarea",
+    icon: "/icon-192.png",
+    badge: "/icon-192.png",
+    data: { url: d.url || "/", id: d.id || null },
+  });
+}
+
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { title: e.data && e.data.text() }; }
+  if (d.type === "tarea-nueva") return e.waitUntil(tareaNueva(d));
   const body = d.body || [d.project && `# ${d.project}`, d.remind_at && `⏰ ${fmtHora(d.remind_at)}`].filter(Boolean).join(" · ");
   e.waitUntil(self.registration.showNotification(d.title || "Notas", {
     body,

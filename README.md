@@ -42,6 +42,8 @@ El feed muestra las tareas **abiertas (pendientes o en progreso) con recordatori
 ## Notificaciones con sonido (PWA + Web Push)
 Cuando vence el recordatorio de una tarea abierta (pendiente o en progreso), llega una notificación push (con el sonido de notificaciones del sistema) a cada dispositivo donde la activaste. Un Cron Trigger revisa cada minuto, así que el aviso puede llegar hasta ~1 minuto tarde. Cada recordatorio avisa una sola vez; si lo reprogramas o reabres la tarea, vuelve a avisar.
 
+También se avisa cuando se **crea** una tarea desde otro dispositivo o desde Claude (no al dispositivo que la creó). Si tienes la app abierta y visible, la lista se actualiza sola y aparece un aviso; si no, llega una notificación. Además la lista se recarga al volver a la pestaña. Las ediciones no avisan.
+
 ### Generar las claves VAPID
 ```bash
 node scripts/generate-vapid.mjs mailto:tu@correo

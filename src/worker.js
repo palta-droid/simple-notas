@@ -455,7 +455,7 @@ function taskFull(t, tz) {
   ].join("\n");
 }
 
-async function callTool(env, name, args = {}) {
+async function callTool(env, name, args = {}, ctx) {
   const tz = env.TZ;
   switch (name) {
     case "buscar_tareas": {
@@ -465,6 +465,7 @@ async function callTool(env, name, args = {}) {
     }
     case "guardar_tarea": {
       const t = await saveTask(env, args);
+      if (!args.id) bg(ctx, notifyNewTask(env, t));
       return (args.id ? "Actualizada: " : "Creada: ") + taskLine({ ...t, context_len: (t.context || "").length }, tz);
     }
     case "leer_contexto": {
@@ -487,7 +488,7 @@ async function callTool(env, name, args = {}) {
   }
 }
 
-async function handleMcpMessage(env, msg) {
+async function handleMcpMessage(env, msg, ctx) {
   const { id, method, params } = msg || {};
   const isNotification = id === undefined || id === null;
   const reply = (result) => ({ jsonrpc: "2.0", id, result });
@@ -511,7 +512,7 @@ async function handleMcpMessage(env, msg) {
       return reply({ tools: TOOLS });
     case "tools/call":
       try {
-        const text = await callTool(env, params?.name, params?.arguments || {});
+        const text = await callTool(env, params?.name, params?.arguments || {}, ctx);
         return reply({ content: [{ type: "text", text }] });
       } catch (e) {
         if (e.code === -32602) return fail(-32602, e.message);
@@ -526,17 +527,17 @@ async function handleMcpMessage(env, msg) {
   }
 }
 
-async function handleMcp(req, env) {
+async function handleMcp(req, env, ctx) {
   if (req.method === "GET") return new Response("Method Not Allowed", { status: 405, headers: { allow: "POST" } });
   if (req.method === "DELETE") return new Response(null, { status: 204 });
   if (req.method !== "POST") return new Response("Method Not Allowed", { status: 405 });
   let body;
   try { body = await req.json(); } catch { return json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400); }
   if (Array.isArray(body)) {
-    const out = (await Promise.all(body.map((m) => handleMcpMessage(env, m)))).filter(Boolean);
+    const out = (await Promise.all(body.map((m) => handleMcpMessage(env, m, ctx)))).filter(Boolean);
     return out.length ? json(out) : new Response(null, { status: 202 });
   }
-  const out = await handleMcpMessage(env, body);
+  const out = await handleMcpMessage(env, body, ctx);
   return out ? json(out) : new Response(null, { status: 202 });
 }
 
@@ -547,10 +548,10 @@ function vapidFromEnv(env) {
 }
 
 // Envía el payload a todas las suscripciones. Borra las que el servicio push da por muertas (404/410).
-async function pushToAll(env, payload) {
+async function pushToAll(env, payload, exceptEndpoint = null) {
   const vapid = vapidFromEnv(env);
   if (!vapid) return { sent: 0, removed: 0, failed: 0, error: "Faltan los secrets VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY y VAPID_SUBJECT" };
-  const subs = await listPushSubscriptions(env);
+  const subs = (await listPushSubscriptions(env)).filter((s) => s.endpoint !== exceptEndpoint);
   const body = JSON.stringify(payload);
   const results = await Promise.allSettled(subs.map((s) => sendWebPush(s, body, vapid)));
   const out = { sent: 0, removed: 0, failed: 0 };
@@ -567,6 +568,22 @@ async function pushToAll(env, payload) {
     console.error(`push a ${host} falló: ${r.status === "fulfilled" ? `HTTP ${r.value.status} ${await r.value.text().catch(() => "")}` : r.reason}`);
   }
   return out;
+}
+
+// Ejecuta una promesa en segundo plano sin bloquear la respuesta (y sin que un fallo la rompa).
+function bg(ctx, p) {
+  const safe = p.catch((e) => console.error("tarea en segundo plano falló:", e?.message || e));
+  if (ctx?.waitUntil) ctx.waitUntil(safe);
+}
+
+// Avisa a los demás dispositivos que hay una tarea nueva: el service worker refresca las ventanas
+// abiertas y, si no hay ninguna visible, muestra una notificación.
+async function notifyNewTask(env, t, exceptEndpoint = null) {
+  if (!vapidFromEnv(env)) return;
+  await pushToAll(env, {
+    type: "tarea-nueva", id: t.id, title: t.title.slice(0, 200), project: t.project,
+    url: `/?tarea=${t.id}`, tag: `nueva-${t.id}`,
+  }, exceptEndpoint);
 }
 
 // Cron (cada minuto): avisa una vez cada recordatorio vencido.
@@ -586,7 +603,7 @@ async function sendDueReminders(env) {
 }
 
 // ---------- API REST para la web ----------
-async function handleApi(req, env, url) {
+async function handleApi(req, env, url, ctx) {
   const parts = url.pathname.split("/").filter(Boolean); // ["api", "tasks", id?]
   try {
     if (parts[1] === "projects" && req.method === "GET") return json(await listProjects(env));
@@ -643,7 +660,10 @@ async function handleApi(req, env, url) {
       if (req.method === "POST") {
         const body = await req.json();
         delete body.id;
-        return json(await saveTask(env, body), 201);
+        const t = await saveTask(env, body);
+        // El dispositivo que creó la tarea no recibe el aviso (la UI manda su endpoint).
+        bg(ctx, notifyNewTask(env, t, req.headers.get("x-push-endpoint")));
+        return json(t, 201);
       }
     } else {
       if (req.method === "GET") {
@@ -681,7 +701,7 @@ const SECURITY_HEADERS = {
 };
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const path = url.pathname;
 
@@ -690,7 +710,7 @@ export default {
       const pathToken = path.startsWith("/mcp/") ? path.slice(5) : null;
       const ok = pathToken ? timingSafeEqual(pathToken, env.AUTH_TOKEN || "") && !!env.AUTH_TOKEN : isAuthed(req, env);
       if (!ok) return json({ error: "No autorizado" }, 401);
-      return handleMcp(req, env);
+      return handleMcp(req, env, ctx);
     }
 
     // Calendario: /calendario/<token>.ics (los clientes de calendario no envían headers)
@@ -741,7 +761,7 @@ export default {
       });
     }
 
-    if (path.startsWith("/api/")) return handleApi(req, env, url);
+    if (path.startsWith("/api/")) return handleApi(req, env, url, ctx);
     if (path === "/" || path === "/index.html") {
       return new Response(UI_HTML, { headers: { "content-type": "text/html; charset=utf-8", ...SECURITY_HEADERS } });
     }
