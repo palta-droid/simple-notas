@@ -24,15 +24,22 @@
   body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
   button,input,select,textarea{font:inherit;color:inherit}
   .app{display:grid;grid-template-columns:220px 1fr;min-height:100vh;min-height:100dvh}
-  nav{padding:20px 14px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
-  nav h1{font-size:18px;margin:0 8px 14px;letter-spacing:-.01em}
+  nav{padding:20px 14px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px;
+    position:sticky;top:0;height:100vh;height:100dvh;align-self:start}
+  nav h1{font-size:18px;margin:0 8px 14px;letter-spacing:-.01em;flex:none}
+  /* la zona de navegación scrollea sola; cabecera y pie quedan fijos */
+  .nscroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:2px;
+    scrollbar-width:thin;scrollbar-color:var(--line) transparent;margin:0 -6px;padding:0 6px}
+  .nscroll::-webkit-scrollbar{width:8px}
+  .nscroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}
+  .nscroll::-webkit-scrollbar-track{background:transparent}
+  .nfoot{flex:none;display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
   nav button{all:unset;cursor:pointer;padding:7px 10px;border-radius:7px;display:flex;justify-content:space-between;font-size:15px}
   nav button:hover{background:var(--line)}
   #projects{display:flex;flex-direction:column;gap:2px}
   nav button.on{background:var(--line);font-weight:600}
   nav .sec{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 10px 4px}
   nav .count{color:var(--muted);font-size:13px}
-  nav .spacer{flex:1}
   nav button.link{color:var(--muted);font-size:14px}
   dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:20px;width:min(520px,calc(100vw - 32px))}
   dialog::backdrop{background:#0006}
@@ -163,13 +170,15 @@
       line-height:15px;min-width:15px;padding:0 4px;text-align:center}
     .bnav .badge:empty{display:none}
     /* el menú lateral pasa a ser un panel que sube desde la barra */
-    nav{position:fixed;left:0;right:0;bottom:0;z-index:6;max-height:78vh;overflow-y:auto;border:0;border-top:1px solid var(--line);
+    nav{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:6;height:auto;max-height:78vh;overflow-y:auto;border:0;border-top:1px solid var(--line);
       border-radius:16px 16px 0 0;background:var(--panel);padding:16px 14px calc(16px + env(safe-area-inset-bottom));
       transform:translateY(105%);visibility:hidden;transition:transform .2s ease,visibility .2s;box-shadow:0 -8px 30px #0003}
     nav.open{transform:none;visibility:visible}
+    .nscroll{flex:none;overflow:visible;margin:0;padding:0}
+    .nfoot{flex:none}
     .sheetbg{position:fixed;inset:0;background:#0006;z-index:5;opacity:0;pointer-events:none;transition:opacity .2s;display:block}
     .sheetbg.open{opacity:1;pointer-events:auto}
-    nav h1,nav .spacer,nav .mob-hide{display:none}
+    nav h1,nav .mob-hide{display:none}
     nav button{padding:11px 10px}
     nav .sec{margin:14px 10px 6px}
     #projects,#tags{flex-direction:row;flex-wrap:wrap;gap:6px}
@@ -195,20 +204,23 @@
   <div class="sheetbg" id="sheetBg"></div>
   <nav id="nav">
     <h1>✓ Notas</h1>
-    <button class="mob-hide" data-view="pendientes">Pendientes <span class="count" id="c-pend"></span></button>
-    <button class="mob-hide" data-view="progreso">En progreso <span class="count" id="c-prog"></span></button>
-    <button class="mob-hide" data-view="hoy">Recordatorios hoy <span class="count" id="c-hoy"></span></button>
-    <button data-view="completadas">Completadas</button>
-    <button class="mob-hide" data-view="calendario">📅 Calendario</button>
-    <div class="sec">Proyectos</div>
-    <div id="projects"></div>
-    <div class="sec">Etiquetas</div>
-    <div id="tags"></div>
-    <button class="link" data-action="tags">🏷 Gestionar etiquetas</button>
-    <div class="spacer"></div>
-    <button class="link" data-action="push">🔔 Notificaciones <span class="count" id="pushChip"></span></button>
-    <button class="link" data-action="calendar">📅 Suscribirse al calendario</button>
-    <a href="/logout">Salir</a>
+    <div class="nscroll">
+      <button class="mob-hide" data-view="pendientes">Pendientes <span class="count" id="c-pend"></span></button>
+      <button class="mob-hide" data-view="progreso">En progreso <span class="count" id="c-prog"></span></button>
+      <button class="mob-hide" data-view="hoy">Recordatorios hoy <span class="count" id="c-hoy"></span></button>
+      <button data-view="completadas">Completadas</button>
+      <button class="mob-hide" data-view="calendario">📅 Calendario</button>
+      <div class="sec">Proyectos</div>
+      <div id="projects"></div>
+      <div class="sec">Etiquetas</div>
+      <div id="tags"></div>
+      <button class="link" data-action="tags">🏷 Gestionar etiquetas</button>
+    </div>
+    <div class="nfoot">
+      <button class="link" data-action="push">🔔 Notificaciones <span class="count" id="pushChip"></span></button>
+      <button class="link" data-action="calendar">📅 Suscribirse al calendario</button>
+      <a href="/logout">Salir</a>
+    </div>
   </nav>
   <div class="toast" id="toast" role="status" hidden></div>
   <main>
