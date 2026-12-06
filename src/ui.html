@@ -76,8 +76,14 @@
   .tag button{all:unset;cursor:pointer;color:var(--muted);padding:0 2px}
   .tag button:hover{color:var(--p1)}
   #tags{display:flex;flex-direction:column;gap:2px}
-  #tags button::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--tc);flex:none;margin:5px 8px 0 0}
+  #tags .tr{display:flex;align-items:center}
+  #tags .tr>button:first-child{flex:1;min-width:0}
+  #tags button[data-tag]::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--tc);flex:none;margin:5px 8px 0 0}
   #tags button span.n{flex:1}
+  #tags .tdel{all:unset;cursor:pointer;color:var(--muted);padding:4px 8px;opacity:0;font-size:13px}
+  #tags .tr:hover .tdel,#tags .tdel:focus-visible{opacity:1}
+  #tags .tdel:hover{color:var(--p1)}
+  @media (hover:none){#tags .tdel{opacity:.6}}
   .tagbox{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
   .tagbox input{flex:1;min-width:110px;border:0;background:transparent;padding:2px;font-size:14px}
   .tagbox input:focus{outline:none}
@@ -437,7 +443,7 @@ async function loadSidebar() {
     `<button data-project="${esc(p.project)}" class="${view === "proyecto" && project === p.project ? "on" : ""}"># ${esc(p.project)} <span class="count">${p.n}</span></button>`).join("");
   $("#projList").innerHTML = projects.map(p => `<option value="${esc(p.project)}">`).join("");
   $("#tags").innerHTML = allTags.map(g =>
-    `<button data-tag="${esc(g.name)}" style="--tc:${tagColor(g.name)}" class="${view === "etiqueta" && tagFilter === g.name ? "on" : ""}"><span class="n">${esc(g.name)}</span> <span class="count">${g.n || ""}</span></button>`).join("");
+    `<div class="tr" style="--tc:${tagColor(g.name)}"><button data-tag="${esc(g.name)}" class="${view === "etiqueta" && tagFilter === g.name ? "on" : ""}"><span class="n">${esc(g.name)}</span> <span class="count">${g.n || ""}</span></button><button class="tdel" data-deltag="${g.id}" data-name="${esc(g.name)}" aria-label="Eliminar ${esc(g.name)}" title="Eliminar etiqueta">🗑</button></div>`).join("");
   $("#tagList").innerHTML = allTags.map(g => `<option value="${esc(g.name)}">`).join("");
   if (current) renderDTags();
   document.querySelectorAll("nav [data-view], #bnav [data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === view));
@@ -450,6 +456,7 @@ function setSheet(on) {
 $("#sheetBg").addEventListener("click", () => setSheet(false));
 function onNavClick(e) {
   const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.deltag) return deleteTagUi(b.dataset.deltag, b.dataset.name);
   if (b.dataset.view || b.dataset.project !== undefined || b.dataset.tag !== undefined) setSheet(false);
   if (b.dataset.action === "more") return setSheet(!$("#nav").classList.contains("open"));
   if (b.dataset.action === "calendar") { setSheet(false); return openCalendar(); }
@@ -572,16 +579,19 @@ $("#tagRows").addEventListener("change", async (e) => {
   } catch {}
   await load(); renderTagRows();
 });
-$("#tagRows").addEventListener("click", async (e) => {
-  const del = e.target.closest("[data-del]"); if (!del) return;
-  const row = del.closest(".trow");
-  if (!confirm(`¿Eliminar la etiqueta «${row.dataset.name}»? Se quitará de todas las tareas.`)) return;
-  await api("/api/tags/" + row.dataset.id, { method: "DELETE" });
-  curTags = curTags.filter(g => g.toLowerCase() !== row.dataset.name.toLowerCase());
-  if (view === "etiqueta" && tagFilter.toLowerCase() === row.dataset.name.toLowerCase()) {
+async function deleteTagUi(id, name) {
+  if (!confirm(`¿Eliminar la etiqueta «${name}»? Se quitará de todas las tareas.`)) return;
+  await api("/api/tags/" + id, { method: "DELETE" });
+  curTags = curTags.filter(g => g.toLowerCase() !== name.toLowerCase());
+  if (view === "etiqueta" && tagFilter.toLowerCase() === name.toLowerCase()) {
     view = "pendientes"; tagFilter = null; $("#viewTitle").textContent = "Pendientes";
   }
-  await load(); renderTagRows();
+  await load(); if ($("#tagDialog").open) renderTagRows();
+}
+$("#tagRows").addEventListener("click", (e) => {
+  const del = e.target.closest("[data-del]"); if (!del) return;
+  const row = del.closest(".trow");
+  return deleteTagUi(row.dataset.id, row.dataset.name);
 });
 $("#tagAdd").addEventListener("click", async () => {
   const name = $("#tagNewName").value.trim(); if (!name) return;
