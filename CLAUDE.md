@@ -132,10 +132,15 @@ Principios para modificarlas:
 ## UI
 - Todo vive en `src/ui.html`, sin dependencias nuevas salvo que sea imprescindible.
 - Escapa siempre el texto del usuario con `esc()`. El Markdown se renderiza solo a través de `DOMPurify.sanitize(marked.parse(...))`.
-- Colores con variables CSS en `:root`. Hay modo oscuro con `prefers-color-scheme`.
+- Colores con variables CSS en `:root`; los temas alternativos las sobrescriben con `html[data-theme="…"]` y el modo automático usa `prefers-color-scheme`.
 - Debe funcionar en el celular (breakpoint en 700px).
 - **Iconos**: no usan emojis ni una librería externa. Al inicio del `<body>` hay un sprite SVG inline con trazos de Lucide (licencia ISC) y se usan como `<svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>`; el `.i` hereda `currentColor`, así que el color lo pone el contenedor. Para un icono nuevo, copia su SVG desde lucide.dev como `<symbol>` en el sprite. Los emojis se mantienen solo en el texto del MCP y en las notificaciones push (las dibuja el sistema operativo).
-- Diálogos del menú: «🔔 Notificaciones» (permiso, suscripción, prueba y estado: activadas / desactivadas / bloqueadas / no soportadas, con nota para iPhone) y «📅 Suscribirse al calendario». En Safari, `Notification.requestPermission()` debe llamarse directo en el clic.
+- Vista «Configuración» (`data-view="configuracion"`, botón en el pie del menú lateral): reúne tres tarjetas:
+  - **Apariencia**: temas (Automático, Claro, Oscuro, Papel, Medianoche) y fuentes (Sistema, Open Sans, Inter, Lora, Clásica, Monoespaciada, Redondeada). Se aplican con `data-theme` / `data-font` en `<html>` y se guardan en `localStorage` (`notas-theme`, `notas-font`). Un script en el `<head>` los aplica antes de pintar para evitar destellos; los estilos de cada tema son variables CSS y `applyTheme()` también sincroniza el `<meta name="theme-color">`.
+  - Open Sans, Inter y Lora son Google Fonts: `loadGoogleFonts()` inyecta el `<link>` a `fonts.googleapis.com` solo si la fuente guardada es una de ellas o al abrir Configuración (para las vistas previas), con `preconnect` y `display=swap`. El resto de las fuentes son del sistema y funcionan sin red.
+  - **Notificaciones** (permiso, suscripción, prueba y estado: activadas / desactivadas / bloqueadas / no soportadas, con nota para iPhone).
+  - **Calendario**: URL del feed `.ics` y botón para abrir la app de calendario.
+- En Safari, `Notification.requestPermission()` debe llamarse directo en el clic; por eso la vista pide la clave VAPID al abrirse y el botón «Activar notificaciones» llama a `subscribePush()` sin esperas previas.
 
 - Vista «📅 Calendario» (`data-view="calendario"`): cuadrícula mensual (semana desde lunes) según `due_at`; `loadCal()` pide `status=todas` con `due_from/due_to`. Clic en una tarea abre el panel.
 

@@ -29,9 +29,14 @@ npx wrangler deploy                       # incluye el Cron Trigger de cada minu
   `https://notas.<tu-subdominio>.workers.dev/mcp/<AUTH_TOKEN>`.
   La URL contiene el token: no la compartas.
 
+## Apariencia
+En **Configuración** → **Apariencia** puedes elegir el tema (Automático, Claro, Oscuro, Papel o Medianoche) y la tipografía: Sistema, Open Sans, Inter, Lora, Clásica, Monoespaciada o Redondeada. Se guardan en el navegador, así que cada dispositivo puede tener los suyos.
+
+Open Sans, Inter y Lora se cargan desde Google Fonts solo cuando hacen falta; las demás son fuentes del sistema y funcionan sin conexión. Si Google Fonts no está disponible, se usa la fuente de respaldo del sistema.
+
 ## Suscribirse al calendario
-En la web, abre **📅 Suscribirse al calendario** en el menú lateral y copia la URL
-(`https://notas.<tu-subdominio>.workers.dev/calendario/<AUTH_TOKEN>.ics`).
+En la web, abre **Configuración** en el menú lateral y copia la URL en la tarjeta
+**Calendario** (`https://notas.<tu-subdominio>.workers.dev/calendario/<AUTH_TOKEN>.ics`).
 
 - **Google Calendar** (desde el computador): Otros calendarios → **+** → *Desde URL* → pega la URL.
   Google refresca los calendarios suscritos cada varias horas; no respeta el intervalo de 15 minutos.
@@ -51,7 +56,7 @@ node scripts/generate-vapid.mjs mailto:tu@correo
 El script imprime `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT`. Cópialas en `.dev.vars` para desarrollo y súbelas con `npx wrangler secret put <NOMBRE>` para producción. Guarda la privada en un lugar seguro: si cambias las claves, hay que reactivar las notificaciones en cada dispositivo.
 
 ### Activarlas
-- **Computador (Chrome, Edge, Firefox, Safari):** abre la web, menú lateral → **🔔 Notificaciones** → *Activar notificaciones* y acepta el permiso. Con *Enviar prueba* confirmas que llegan. Opcional: instala la app (ícono de instalar en la barra de direcciones).
+- **Computador (Chrome, Edge, Firefox, Safari):** abre la web, menú lateral → **Configuración** → tarjeta **Notificaciones** → *Activar notificaciones* y acepta el permiso. Con *Enviar prueba* confirmas que llegan. Opcional: instala la app (ícono de instalar en la barra de direcciones).
 - **Android (Chrome):** igual que en el computador. Conviene instalarla (menú ⋮ → *Instalar app*).
 - **iPhone/iPad (iOS 16.4+):** en Safari, Compartir → **Agregar a pantalla de inicio**. Abre *Notas* desde ese ícono, inicia sesión otra vez (la app instalada no comparte la sesión de Safari) y activa las notificaciones ahí.
 

@@ -7,21 +7,71 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg">
 <link rel="apple-touch-icon" href="/icon-192.png">
-<meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#161614" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7f6f3" id="metaTheme">
+<script>
+  // Tema, fuente y Google Fonts: se aplican antes de pintar para evitar destellos.
+  var GF_FONTS = ["opensans", "inter", "lora"];
+  function loadGoogleFonts() {
+    if (document.getElementById("gfFonts")) return;
+    [["gfPreFonts", "https://fonts.googleapis.com"], ["gfPreStatic", "https://fonts.gstatic.com"]].forEach(([id, href]) => {
+      if (document.getElementById(id)) return;
+      const p = document.createElement("link");
+      p.id = id; p.rel = "preconnect"; p.href = href;
+      if (href.includes("gstatic")) p.crossOrigin = "";
+      document.head.appendChild(p);
+    });
+    const l = document.createElement("link");
+    l.id = "gfFonts"; l.rel = "stylesheet";
+    l.href = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@400;600&family=Open+Sans:wght@400;600;700&display=swap";
+    document.head.appendChild(l);
+  }
+  try {
+    const savedFont = localStorage.getItem("notas-font") || "system";
+    document.documentElement.dataset.theme = localStorage.getItem("notas-theme") || "auto";
+    document.documentElement.dataset.font = savedFont;
+    if (GF_FONTS.includes(savedFont)) loadGoogleFonts();
+  } catch (e) {}
+</script>
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
 <style>
   :root{
     --bg:#f7f6f3; --panel:#fff; --ink:#1d1d1b; --muted:#77756f; --line:#e6e3dc;
     --accent:#c2410c; --p1:#dc2626; --p2:#ea8a0c; --p3:#2563eb; --p4:#9ca3af; --ok:#15803d;
+    --font:system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  /* Temas: se eligen en Configuración → Apariencia (applyTheme) */
+  html[data-theme="oscuro"]{
+    --bg:#161614; --panel:#1f1f1c; --ink:#ecebe6; --muted:#9b998f; --line:#33322d;
+    --accent:#fb923c; --p1:#f87171; --p2:#fbbf24; --p3:#60a5fa; --p4:#6b7280; --ok:#4ade80;
+  }
+  html[data-theme="medianoche"]{
+    --bg:#0d1219; --panel:#151d27; --ink:#e6edf4; --muted:#8fa0b3; --line:#26313f;
+    --accent:#5aa2f0; --p1:#f87171; --p2:#fbbf24; --p3:#7aa2f7; --p4:#64748b; --ok:#4ade80;
+  }
+  html[data-theme="sepia"]{
+    --bg:#f4ecdc; --panel:#fbf6ea; --ink:#443728; --muted:#7a6a52; --line:#e3d7bd;
+    --accent:#a34d15; --p1:#b91c1c; --p2:#b45309; --p3:#1d4ed8; --p4:#a8a29e; --ok:#15803d;
   }
   @media (prefers-color-scheme: dark){
-    :root{ --bg:#161614; --panel:#1f1f1c; --ink:#ecebe6; --muted:#9b998f; --line:#33322d; }
+    html[data-theme="auto"]{
+      --bg:#161614; --panel:#1f1f1c; --ink:#ecebe6; --muted:#9b998f; --line:#33322d;
+      --accent:#fb923c; --p1:#f87171; --p2:#fbbf24; --p3:#60a5fa; --p4:#6b7280; --ok:#4ade80;
+    }
   }
+  /* Fuentes: se eligen en Configuración → Apariencia (applyFont) */
+  html[data-font="serif"]{ --font:Georgia,"Times New Roman",serif }
+  html[data-font="mono"]{ --font:ui-monospace,"SF Mono",Menlo,monospace }
+  html[data-font="rounded"]{ --font:ui-rounded,"SF Pro Rounded","Segoe UI Variable Display","Nunito",system-ui,sans-serif }
+  html[data-font="opensans"]{ --font:"Open Sans",system-ui,-apple-system,"Segoe UI",sans-serif }
+  html[data-font="inter"]{ --font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif }
+  html[data-font="lora"]{ --font:"Lora",Georgia,"Times New Roman",serif }
   *{box-sizing:border-box}
-  html{background:var(--bg);color-scheme:light dark}
-  body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+  [hidden]{display:none!important}
+  html{background:var(--bg);color-scheme:light}
+  html[data-theme="oscuro"],html[data-theme="medianoche"]{color-scheme:dark}
+  @media (prefers-color-scheme: dark){ html[data-theme="auto"]{color-scheme:dark} }
+  body{margin:0;font:16px/1.45 var(--font);background:var(--bg);color:var(--ink)}
   button,input,select,textarea{font:inherit;color:inherit}
   /* Iconos: sprite SVG inline con trazos de Lucide (licencia ISC, https://lucide.dev). Heredan currentColor. */
   .i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.15em}
@@ -50,13 +100,13 @@
   dialog::backdrop{background:#0006}
   dialog h3{margin:0 0 6px;font-size:18px}
   dialog p{margin:0 0 12px;font-size:14.5px;color:var(--muted)}
-  dialog .copy{display:flex;gap:8px}
-  dialog .copy input{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font:13.5px ui-monospace,Menlo,monospace}
-  dialog .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
-  dialog a.btn{color:var(--ink)}
-  dialog .state{font-size:15px;color:var(--ink);font-weight:600}
-  dialog .state.ok{color:var(--ok)} dialog .state.bad{color:var(--p1)}
-  dialog .note{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+  .copy{display:flex;gap:8px}
+  .copy input{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font:13.5px ui-monospace,Menlo,monospace}
+  .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+  .acts a.btn{color:var(--ink)}
+  .state{font-size:15px;color:var(--ink);font-weight:600}
+  .state.ok{color:var(--ok)} .state.bad{color:var(--p1)}
+  .note{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:14px;color:var(--muted);margin:0 0 12px}
   nav a{color:var(--muted);font-size:14px;padding:7px 10px;text-decoration:none}
   main{padding:28px clamp(16px,4vw,56px);max-width:860px;width:100%}
   .top{display:flex;gap:10px;align-items:center;margin-bottom:18px}
@@ -127,6 +177,32 @@
   .calgrid .ev.done{text-decoration:line-through;color:var(--muted);opacity:.7}
   .calgrid .ev.late{font-weight:600}
   .calgrid .more{font-size:12px;color:var(--muted);padding:0 4px}
+  /* configuración */
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+  .card h3{margin:0 0 4px;font-size:17px;letter-spacing:-.01em}
+  .card p{margin:0 0 10px;font-size:14.5px;color:var(--muted)}
+  .card .sub{margin:0 0 6px;font-size:13.5px;color:var(--muted)}
+  .field{margin-top:16px}
+  .field>span{display:block;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+  .themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+  .themeOpt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:6px;
+    border:1px solid var(--line);border-radius:10px;font-size:13px;color:var(--muted);text-align:center;-webkit-tap-highlight-color:transparent}
+  .themeOpt:hover{border-color:var(--muted)}
+  .themeOpt.on{border-color:var(--accent);color:var(--ink);box-shadow:0 0 0 1px var(--accent) inset}
+  .themeOpt .prev{display:block;position:relative;height:46px;border-radius:6px;background:var(--pb);border:1px solid var(--pl)}
+  .themeOpt .prev::before{content:"";position:absolute;left:7px;right:7px;top:7px;height:13px;border-radius:4px;background:var(--pp)}
+  .themeOpt .prev::after{content:"";position:absolute;left:7px;bottom:8px;width:28px;height:9px;border-radius:99px;background:var(--pa)}
+  .fonts{display:flex;flex-wrap:wrap;gap:8px}
+  .fontOpt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:9px;padding:7px 13px;border:1px solid var(--line);
+    border-radius:10px;font-size:13.5px;color:var(--muted);-webkit-tap-highlight-color:transparent}
+  .fontOpt:hover{border-color:var(--muted)}
+  .fontOpt.on{border-color:var(--accent);color:var(--ink);box-shadow:0 0 0 1px var(--accent) inset}
+  .fontOpt .aa{font-size:20px;line-height:1;font-weight:600;color:var(--ink)}
+  .pind{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none;align-self:center}
+  @media (max-width:700px){
+    .card{padding:16px 14px}
+    .themes{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
+  }
   /* editor */
   .drawer{position:fixed;top:0;right:0;height:100vh;height:100dvh;width:min(560px,100vw);background:var(--panel);border-left:1px solid var(--line);
     transform:translateX(100%);visibility:hidden;transition:transform .18s ease,visibility .18s;display:flex;flex-direction:column;z-index:5}
@@ -229,6 +305,7 @@
   <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
 </svg>
 <div class="app">
   <div class="sheetbg" id="sheetBg"></div>
@@ -247,8 +324,7 @@
       <button class="link" data-action="tags"><span class="lbl"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>Gestionar etiquetas</span></button>
     </div>
     <div class="nfoot">
-      <button class="link" data-action="push"><span class="lbl"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg>Notificaciones</span> <span class="count" id="pushChip"></span></button>
-      <button class="link" data-action="calendar"><span class="lbl"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>Suscribirse al calendario</span></button>
+      <button class="link" data-view="configuracion" data-title="Configuración"><span class="lbl"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg>Configuración</span><span class="pind" id="pushChip" hidden></span></button>
       <a href="/logout">Salir</a>
     </div>
   </nav>
@@ -279,6 +355,51 @@
       </div>
       <div class="calgrid" id="calGrid"></div>
       <div class="hint" style="margin-top:10px">Muestra las tareas según su fecha de vencimiento <svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>.</div>
+    </section>
+    <section id="settings" hidden>
+      <div class="card">
+        <h3>Apariencia</h3>
+        <p class="sub">El tema y la tipografía se guardan en este dispositivo.</p>
+        <div class="field">
+          <span>Tema</span>
+          <div class="themes" id="themePicker" role="group" aria-label="Tema">
+            <button class="themeOpt" data-theme="auto" style="--pb:linear-gradient(90deg,#f7f6f3 50%,#161614 50%);--pp:#fff;--pl:#d9d6cf;--pa:#c2410c"><span class="prev"></span>Automático</button>
+            <button class="themeOpt" data-theme="claro" style="--pb:#f7f6f3;--pp:#fff;--pl:#e6e3dc;--pa:#c2410c"><span class="prev"></span>Claro</button>
+            <button class="themeOpt" data-theme="oscuro" style="--pb:#161614;--pp:#1f1f1c;--pl:#33322d;--pa:#fb923c"><span class="prev"></span>Oscuro</button>
+            <button class="themeOpt" data-theme="sepia" style="--pb:#f4ecdc;--pp:#fbf6ea;--pl:#e3d7bd;--pa:#a34d15"><span class="prev"></span>Papel</button>
+            <button class="themeOpt" data-theme="medianoche" style="--pb:#0d1219;--pp:#151d27;--pl:#26313f;--pa:#5aa2f0"><span class="prev"></span>Medianoche</button>
+          </div>
+        </div>
+        <div class="field">
+          <span>Fuente</span>
+          <div class="fonts" id="fontPicker" role="group" aria-label="Fuente">
+            <button class="fontOpt" data-font="system"><span class="aa">Aa</span>Sistema</button>
+            <button class="fontOpt" data-font="opensans" style="font-family:'Open Sans',system-ui,sans-serif"><span class="aa">Aa</span>Open Sans</button>
+            <button class="fontOpt" data-font="inter" style="font-family:Inter,system-ui,sans-serif"><span class="aa">Aa</span>Inter</button>
+            <button class="fontOpt" data-font="lora" style="font-family:Lora,Georgia,serif"><span class="aa">Aa</span>Lora</button>
+            <button class="fontOpt" data-font="serif" style="font-family:Georgia,'Times New Roman',serif"><span class="aa">Aa</span>Clásica</button>
+            <button class="fontOpt" data-font="mono" style="font-family:ui-monospace,'SF Mono',Menlo,monospace"><span class="aa">Aa</span>Monoespaciada</button>
+            <button class="fontOpt" data-font="rounded" style="font-family:ui-rounded,'SF Pro Rounded','Segoe UI Variable Display','Nunito',system-ui,sans-serif"><span class="aa">Aa</span>Redondeada</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Notificaciones</h3>
+        <p class="sub">Recibe un aviso con sonido en este dispositivo cuando venza el recordatorio de una tarea. Actívalo en cada dispositivo donde lo quieras.</p>
+        <p>Estado: <span class="state" id="pushState">…</span></p>
+        <p class="note" id="pushHelp" hidden></p>
+        <div class="acts">
+          <button class="btn ghost" id="pushTest" hidden>Enviar prueba</button>
+          <button class="btn ghost" id="pushOff" hidden>Desactivar</button>
+          <button class="btn primary" id="pushOn" hidden>Activar notificaciones</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Calendario</h3>
+        <p class="sub">Agrega esta URL en Google Calendar (Otros calendarios → Desde URL) o en Apple Calendar (Archivo → Nueva suscripción). Muestra las tareas pendientes con recordatorio, con alarma a la hora exacta. La URL contiene tu token: no la compartas.</p>
+        <div class="copy"><input id="calUrl" readonly aria-label="URL del calendario"><button class="btn primary" id="calCopy">Copiar</button></div>
+        <div class="acts"><a class="btn ghost" id="calWebcal" href="#">Abrir en app de calendario</a></div>
+      </div>
     </section>
   </main>
   <div class="bnav" id="bnav">
@@ -339,29 +460,6 @@
     <button class="btn primary" id="tagAdd">Añadir</button>
   </div>
   <div class="acts"><button class="btn ghost" id="tagClose">Cerrar</button></div>
-</dialog>
-
-<dialog id="calDialog">
-  <h3>Suscribirse al calendario</h3>
-  <p>Agrega esta URL en Google Calendar (Otros calendarios → Desde URL) o en Apple Calendar (Archivo → Nueva suscripción). Muestra las tareas pendientes con recordatorio, con alarma a la hora exacta. La URL contiene tu token: no la compartas.</p>
-  <div class="copy"><input id="calUrl" readonly><button class="btn primary" id="calCopy">Copiar</button></div>
-  <div class="acts">
-    <a class="btn ghost" id="calWebcal" href="#">Abrir en app de calendario</a>
-    <button class="btn ghost" id="calClose">Cerrar</button>
-  </div>
-</dialog>
-
-<dialog id="pushDialog">
-  <h3>Notificaciones</h3>
-  <p>Recibe un aviso con sonido en este dispositivo cuando venza el recordatorio de una tarea. Actívalo en cada dispositivo donde lo quieras.</p>
-  <p>Estado: <span class="state" id="pushState">…</span></p>
-  <p class="note" id="pushHelp" hidden></p>
-  <div class="acts">
-    <button class="btn ghost" id="pushTest" hidden>Enviar prueba</button>
-    <button class="btn ghost" id="pushOff" hidden>Desactivar</button>
-    <button class="btn primary" id="pushOn" hidden>Activar notificaciones</button>
-    <button class="btn ghost" id="pushClose">Cerrar</button>
-  </div>
 </dialog>
 
 <script>
@@ -437,9 +535,14 @@ $("#calToday").addEventListener("click", () => calMove(0));
 $("#calGrid").addEventListener("click", (e) => { const b = e.target.closest("[data-id]"); if (b) openTask(b.dataset.id); });
 
 async function load() {
-  const isCal = view === "calendario";
-  $("#cal").hidden = !isCal; $("#list").hidden = $("#addForm").hidden = document.querySelector(".hint").hidden = isCal;
+  const isCal = view === "calendario", isCfg = view === "configuracion";
+  markNav();
+  $("#cal").hidden = !isCal;
+  $("#settings").hidden = !isCfg;
+  $("#list").hidden = $("#addForm").hidden = document.querySelector(".hint").hidden = isCal || isCfg;
+  $("#prioFilter").hidden = $("#search").hidden = isCfg;
   if (isCal) return loadCal();
+  if (isCfg) return loadSettings();
   const q = $("#search").value.trim();
   const params = new URLSearchParams({ limit: 200 });
   if (q) params.set("query", q);
@@ -489,7 +592,12 @@ async function loadSidebar() {
     `<div class="tr" style="--tc:${tagColor(g.name)}"><button data-tag="${esc(g.name)}" class="${view === "etiqueta" && tagFilter === g.name ? "on" : ""}"><span class="n">${esc(g.name)}</span> <span class="count">${g.n || ""}</span></button><button class="tdel" data-deltag="${g.id}" data-name="${esc(g.name)}" aria-label="Eliminar ${esc(g.name)}" title="Eliminar etiqueta"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button></div>`).join("");
   $("#tagList").innerHTML = allTags.map(g => `<option value="${esc(g.name)}">`).join("");
   if (current) renderDTags();
+}
+function markNav() {
   document.querySelectorAll("nav [data-view], #bnav [data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === view));
+  // Al entrar a Configuración u otra vista, quita la selección de proyecto/etiqueta que quedó de la anterior.
+  if (view !== "proyecto") document.querySelectorAll("#projects button.on").forEach(b => b.classList.remove("on"));
+  if (view !== "etiqueta") document.querySelectorAll("#tags button.on").forEach(b => b.classList.remove("on"));
 }
 
 function setSheet(on) {
@@ -502,8 +610,6 @@ function onNavClick(e) {
   if (b.dataset.deltag) return deleteTagUi(b.dataset.deltag, b.dataset.name);
   if (b.dataset.view || b.dataset.project !== undefined || b.dataset.tag !== undefined) setSheet(false);
   if (b.dataset.action === "more") return setSheet(!$("#nav").classList.contains("open"));
-  if (b.dataset.action === "calendar") { setSheet(false); return openCalendar(); }
-  if (b.dataset.action === "push") { setSheet(false); return openPush(); }
   if (b.dataset.action === "tags") { setSheet(false); return openTags(); }
   if (b.dataset.view) { view = b.dataset.view; project = tagFilter = null; $("#viewTitle").textContent = b.dataset.title || b.firstChild.textContent.trim(); }
   if (b.dataset.project !== undefined) { view = "proyecto"; project = b.dataset.project; tagFilter = null; $("#viewTitle").textContent = "# " + project; }
@@ -673,21 +779,55 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && current) closeDrawer();
 });
 
-// ---------- calendario ----------
-async function openCalendar() {
+// ---------- configuración ----------
+async function loadSettings() {
+  markPickers(); syncMetaThemeColor();
+  loadGoogleFonts(); // precarga las fuentes web para las vistas previas del selector
+  renderPush().catch(() => {});
+  loadCalendar().catch(() => {});
+  // Safari exige pedir permiso directo en el clic; se prefetchea la clave al abrir Configuración.
+  if (pushSupported && !vapidKey) api("/api/push/key").then(r => vapidKey = r.key).catch(() => {});
+}
+
+async function loadCalendar() {
   const { url, webcal } = await api("/api/calendar");
   $("#calUrl").value = url;
   $("#calWebcal").href = webcal;
   $("#calCopy").textContent = "Copiar";
-  $("#calDialog").showModal();
-  $("#calUrl").select();
 }
 $("#calCopy").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText($("#calUrl").value); }
   catch { $("#calUrl").select(); document.execCommand("copy"); }
   $("#calCopy").textContent = "Copiada ✓";
 });
-$("#calClose").addEventListener("click", () => $("#calDialog").close());
+
+// ---------- apariencia ----------
+function syncMetaThemeColor() {
+  const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+  const meta = $("#metaTheme");
+  if (meta && bg) meta.content = bg;
+}
+function markPickers() {
+  const root = document.documentElement;
+  document.querySelectorAll("#themePicker .themeOpt").forEach(b => b.classList.toggle("on", b.dataset.theme === root.dataset.theme));
+  document.querySelectorAll("#fontPicker .fontOpt").forEach(b => b.classList.toggle("on", b.dataset.font === root.dataset.font));
+}
+function applyTheme(name, save = true) {
+  document.documentElement.dataset.theme = name;
+  if (save) { try { localStorage.setItem("notas-theme", name); } catch {} }
+  markPickers(); syncMetaThemeColor();
+}
+function applyFont(name, save = true) {
+  document.documentElement.dataset.font = name;
+  if (GF_FONTS.includes(name)) loadGoogleFonts();
+  if (save) { try { localStorage.setItem("notas-font", name); } catch {} }
+  markPickers();
+}
+$("#themePicker").addEventListener("click", (e) => { const b = e.target.closest("[data-theme]"); if (b) applyTheme(b.dataset.theme); });
+$("#fontPicker").addEventListener("click", (e) => { const b = e.target.closest("[data-font]"); if (b) applyFont(b.dataset.font); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", syncMetaThemeColor);
+applyTheme(document.documentElement.dataset.theme || "auto", false);
+applyFont(document.documentElement.dataset.font || "system", false);
 
 // ---------- notificaciones push ----------
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -716,22 +856,15 @@ async function renderPush() {
   const st = await pushStatus();
   $("#pushState").textContent = st[0].toUpperCase() + st.slice(1);
   $("#pushState").className = "state " + (st === "activadas" ? "ok" : st === "desactivadas" ? "" : "bad");
-  $("#pushChip").textContent = st === "activadas" ? "on" : "";
+  $("#pushChip").hidden = st !== "activadas";
   $("#pushOn").hidden = st !== "desactivadas";
   $("#pushOff").hidden = $("#pushTest").hidden = st !== "activadas";
   let help = "";
   if (isIOS && !isStandalone) help = "En iPhone/iPad: toca Compartir → <b>Agregar a pantalla de inicio</b>, abre Notas desde ese ícono y activa las notificaciones ahí (requiere iOS 16.4 o superior).";
   else if (st === "no soportadas") help = "Este navegador no soporta notificaciones push.";
-  else if (st === "bloqueadas") help = "Las bloqueaste para este sitio. Permítelas en la configuración del sitio del navegador (ícono junto a la dirección) y vuelve a abrir este diálogo.";
+  else if (st === "bloqueadas") help = "Las bloqueaste para este sitio. Permítelas en la configuración del sitio del navegador (ícono junto a la dirección) y vuelve a Configuración.";
   else if (st === "activadas") help = "El sonido es el de notificaciones del sistema: revisa que no esté en silencio ni en modo No molestar.";
   $("#pushHelp").innerHTML = help; $("#pushHelp").hidden = !help;
-}
-
-async function openPush() {
-  $("#pushDialog").showModal();
-  await renderPush();
-  // Se pide la clave antes del clic: Safari exige pedir permiso directamente en el gesto del usuario.
-  if (pushSupported && !vapidKey) api("/api/push/key").then(r => vapidKey = r.key).catch(() => {});
 }
 
 async function subscribePush() {
@@ -759,7 +892,6 @@ $("#pushTest").addEventListener("click", async () => {
   $("#pushTest").textContent = r.sent ? `Enviada a ${r.sent} dispositivo(s) ✓` : "No se envió a ningún dispositivo";
   setTimeout(() => $("#pushTest").textContent = "Enviar prueba", 4000);
 });
-$("#pushClose").addEventListener("click", () => $("#pushDialog").close());
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").then(async () => {
