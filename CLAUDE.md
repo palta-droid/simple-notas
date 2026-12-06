@@ -42,6 +42,7 @@ wrangler.jsonc           # config: binding DB, var TZ, assets, cron "* * * * *"
 | `/login`, `/logout` | — | login con token, cookie `notas_token`. El campo `next` vuelve a la ruta pedida (solo rutas internas, `safeNext()`) |
 | `/manifest.webmanifest`, `/sw.js`, `/icon*.png`, `/icon.svg` | pública | archivos de `public/` |
 | `/api/tasks[/<id>]`, `/api/projects` | cookie o Bearer | CRUD que usa la web (`GET /api/tasks?tag=<nombre>` filtra por etiqueta) |
+| `GET /api/tasks?due_from=&due_to=` | cookie o Bearer | filtra por `due_at` en `[due_from, due_to)`; lo usa la vista calendario (no está en el MCP) |
 | `/api/tags[/<id>]` | cookie o Bearer | GET lista `{id,name,color,n}` (n = tareas abiertas); POST `{name,color?}`; PATCH `{name?,color?}`; DELETE |
 | `GET /api/calendar` | cookie o Bearer | devuelve `{url, webcal}` del feed (la UI no lleva el token en el HTML) |
 | `GET /api/push/key` | cookie o Bearer | `{key}`: clave pública VAPID |
@@ -133,6 +134,8 @@ Principios para modificarlas:
 - Colores con variables CSS en `:root`. Hay modo oscuro con `prefers-color-scheme`.
 - Debe funcionar en el celular (breakpoint en 700px).
 - Diálogos del menú: «🔔 Notificaciones» (permiso, suscripción, prueba y estado: activadas / desactivadas / bloqueadas / no soportadas, con nota para iPhone) y «📅 Suscribirse al calendario». En Safari, `Notification.requestPermission()` debe llamarse directo en el clic.
+
+- Vista «📅 Calendario» (`data-view="calendario"`): cuadrícula mensual (semana desde lunes) según `due_at`; `loadCal()` pide `status=todas` con `due_from/due_to`. Clic en una tarea abre el panel.
 
 ## Cómo probar
 Con `wrangler dev` corriendo:

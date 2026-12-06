@@ -158,7 +158,7 @@ function normTags(v) {
   return [...seen.values()];
 }
 
-async function listTasks(env, { query, status = "abiertas", project, tag, remind_before, limit = 50 } = {}) {
+async function listTasks(env, { query, status = "abiertas", project, tag, remind_before, due_from, due_to, limit = 50 } = {}) {
   const where = [];
   const args = [];
   if (status === "abiertas") where.push("status != 'completada'");
@@ -177,6 +177,9 @@ async function listTasks(env, { query, status = "abiertas", project, tag, remind
     where.push("remind_at IS NOT NULL AND remind_at <= ?");
     args.push(normDate(remind_before));
   }
+  // Rango de vencimiento [due_from, due_to): lo usa la vista calendario de la web (no está en el MCP).
+  if (due_from) { where.push("due_at IS NOT NULL AND due_at >= ?"); args.push(normDate(due_from)); }
+  if (due_to) { where.push("due_at IS NOT NULL AND due_at < ?"); args.push(normDate(due_to)); }
   const lim = Math.min(Math.max(parseInt(limit) || 50, 1), 200);
   const sql = `SELECT ${LIST_COLS} FROM tasks ${where.length ? "WHERE " + where.join(" AND ") : ""}
     ORDER BY status = 'completada', status != 'en_progreso', remind_at IS NULL, remind_at, priority, id DESC LIMIT ${lim}`;

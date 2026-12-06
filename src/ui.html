@@ -83,6 +83,22 @@
   .trow input[type=color]{width:38px;height:34px;padding:2px;border:1px solid var(--line);border-radius:7px;background:var(--bg);cursor:pointer}
   .trow .count{color:var(--muted);font-size:12px;min-width:20px;text-align:right}
   #tagRows{max-height:50vh;overflow:auto;margin-bottom:6px}
+  /* calendario */
+  .calbar{display:flex;gap:6px;align-items:center;margin-bottom:12px}
+  .calbar strong{flex:1;font-size:16px;text-transform:capitalize}
+  .calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
+  .calgrid .dow{padding:5px 6px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .calgrid .day{min-height:96px;padding:4px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:2px;min-width:0}
+  .calgrid .day.out{background:color-mix(in srgb,var(--line) 35%,transparent)}
+  .calgrid .day.out .num{opacity:.45}
+  .calgrid .num{font-size:12px;color:var(--muted);padding:0 2px}
+  .calgrid .day.today .num{background:var(--accent);color:#fff;border-radius:99px;display:inline-block;align-self:flex-start;padding:0 6px;font-weight:600}
+  .calgrid .ev{all:unset;box-sizing:border-box;cursor:pointer;font-size:11.5px;line-height:1.3;padding:1px 5px;border-radius:4px;border-left:3px solid var(--pc);
+    background:color-mix(in srgb,var(--pc) 14%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%}
+  .calgrid .ev:hover{background:color-mix(in srgb,var(--pc) 28%,transparent)}
+  .calgrid .ev.done{text-decoration:line-through;color:var(--muted);opacity:.7}
+  .calgrid .ev.late{font-weight:600}
+  .calgrid .more{font-size:11px;color:var(--muted);padding:0 4px}
   /* editor */
   .drawer{position:fixed;top:0;right:0;height:100vh;width:min(560px,100vw);background:var(--panel);border-left:1px solid var(--line);
     transform:translateX(100%);visibility:hidden;transition:transform .18s ease,visibility .18s;display:flex;flex-direction:column;z-index:5}
@@ -115,6 +131,8 @@
     nav h1,nav .sec,nav .spacer{display:none}
     nav button{white-space:nowrap}
     .top input{width:140px}
+    .calgrid .day{min-height:64px;padding:2px}
+    .calgrid .ev{font-size:10.5px;padding:0 3px}
     #tags{flex-direction:row}
   }
 </style>
@@ -127,6 +145,7 @@
     <button data-view="progreso">En progreso <span class="count" id="c-prog"></span></button>
     <button data-view="hoy">Recordatorios hoy <span class="count" id="c-hoy"></span></button>
     <button data-view="completadas">Completadas</button>
+    <button data-view="calendario">📅 Calendario</button>
     <div class="sec">Proyectos</div>
     <div id="projects"></div>
     <div class="sec">Etiquetas</div>
@@ -147,6 +166,16 @@
     </form>
     <div class="hint">Atajos: <b>#proyecto</b> asigna proyecto, <b>@etiqueta</b> agrega etiquetas, <b>!1</b>–<b>!4</b> prioridad.</div>
     <ul id="list"></ul>
+    <section id="cal" hidden>
+      <div class="calbar">
+        <button class="btn ghost" id="calPrev" aria-label="Mes anterior">‹</button>
+        <strong id="calTitle"></strong>
+        <button class="btn ghost" id="calToday">Hoy</button>
+        <button class="btn ghost" id="calNext" aria-label="Mes siguiente">›</button>
+      </div>
+      <div class="calgrid" id="calGrid"></div>
+      <div class="hint" style="margin-top:10px">Muestra las tareas según su fecha de vencimiento (📅).</div>
+    </section>
   </main>
 </div>
 
@@ -256,7 +285,46 @@ function toLocalInput(iso) {
   return new Date(d - off * 60000).toISOString().slice(0, 16);
 }
 
+let calMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+
+async function loadCal() {
+  const y = calMonth.getFullYear(), m = calMonth.getMonth();
+  const start = new Date(y, m, 1 - ((new Date(y, m, 1).getDay() + 6) % 7)); // lunes de la primera semana
+  const weeks = Math.ceil(((new Date(y, m, 1).getDay() + 6) % 7 + new Date(y, m + 1, 0).getDate()) / 7);
+  const end = new Date(start); end.setDate(start.getDate() + weeks * 7);
+  const params = new URLSearchParams({ limit: 200, status: "todas", due_from: start.toISOString(), due_to: end.toISOString() });
+  const q = $("#search").value.trim(); if (q) params.set("query", q);
+  const [tasks, tags] = await Promise.all([api("/api/tasks?" + params), api("/api/tags")]);
+  allTags = tags; tagColors = Object.fromEntries(tags.map(g => [g.name.toLowerCase(), g.color]));
+  const byDay = {};
+  for (const t of tasks) { const d = new Date(t.due_at); const k = d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate(); (byDay[k] ||= []).push(t); }
+  $("#calTitle").textContent = calMonth.toLocaleDateString("es-CL", { month: "long", year: "numeric" });
+  const todayK = (n => n.getFullYear() + "-" + n.getMonth() + "-" + n.getDate())(new Date());
+  let html = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"].map(d => `<div class="dow">${d}</div>`).join("");
+  for (let i = 0; i < weeks * 7; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    const k = d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
+    const list = (byDay[k] || []).sort((a, b) => a.due_at.localeCompare(b.due_at));
+    html += `<div class="day ${d.getMonth() !== m ? "out" : ""} ${k === todayK ? "today" : ""}"><span class="num">${d.getDate()}</span>` +
+      list.slice(0, 3).map(t => {
+        const done = t.status === "completada", late = !done && new Date(t.due_at) < new Date();
+        const hm = new Date(t.due_at).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
+        return `<button class="ev ${done ? "done" : ""} ${late ? "late" : ""}" style="--pc:${PCOL[t.priority]}" data-id="${t.id}" title="${esc(t.title)} · ${hm}">${esc(t.title)}</button>`;
+      }).join("") + (list.length > 3 ? `<span class="more">+${list.length - 3} más</span>` : "") + "</div>";
+  }
+  $("#calGrid").innerHTML = html;
+  loadSidebar();
+}
+function calMove(n) { calMonth = n === 0 ? new Date(new Date().getFullYear(), new Date().getMonth(), 1) : new Date(calMonth.getFullYear(), calMonth.getMonth() + n, 1); loadCal(); }
+$("#calPrev").addEventListener("click", () => calMove(-1));
+$("#calNext").addEventListener("click", () => calMove(1));
+$("#calToday").addEventListener("click", () => calMove(0));
+$("#calGrid").addEventListener("click", (e) => { const b = e.target.closest("[data-id]"); if (b) openTask(b.dataset.id); });
+
 async function load() {
+  const isCal = view === "calendario";
+  $("#cal").hidden = !isCal; $("#list").hidden = $("#addForm").hidden = document.querySelector(".hint").hidden = isCal;
+  if (isCal) return loadCal();
   const q = $("#search").value.trim();
   const params = new URLSearchParams({ limit: 200 });
   if (q) params.set("query", q);
