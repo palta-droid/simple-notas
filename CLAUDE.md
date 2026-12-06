@@ -41,7 +41,7 @@ wrangler.jsonc           # config: binding DB, var TZ, assets, cron "* * * * *"
 | `/` | cookie | UI. `/?tarea=<id>` abre el panel de esa tarea |
 | `/login`, `/logout` | — | login con token, cookie `notas_token`. El campo `next` vuelve a la ruta pedida (solo rutas internas, `safeNext()`) |
 | `/manifest.webmanifest`, `/sw.js`, `/icon*.png`, `/icon.svg` | pública | archivos de `public/` |
-| `/api/tasks[/<id>]`, `/api/projects` | cookie o Bearer | CRUD que usa la web (`GET /api/tasks?tag=<nombre>` filtra por etiqueta) |
+| `/api/tasks[/<id>]`, `/api/projects` | cookie o Bearer | CRUD que usa la web (`GET /api/tasks?tag=<nombre>` filtra por etiqueta; `?priority=1..4` por prioridad) |
 | `GET /api/tasks?due_from=&due_to=` | cookie o Bearer | filtra por `due_at` en `[due_from, due_to)`; lo usa la vista calendario (no está en el MCP) |
 | `/api/tags[/<id>]` | cookie o Bearer | GET lista `{id,name,color,n}` (n = tareas abiertas); POST `{name,color?}`; PATCH `{name?,color?}`; DELETE |
 | `GET /api/calendar` | cookie o Bearer | devuelve `{url, webcal}` del feed (la UI no lleva el token en el HTML) |
@@ -108,7 +108,7 @@ Reglas:
 - Un cambio de esquema = una nueva migración `migrations/000N_*.sql`. Nunca edites una migración ya aplicada.
 
 ## Herramientas MCP (en `TOOLS` y `callTool`)
-- `buscar_tareas`: query, status, project, tag, remind_before, limit
+- `buscar_tareas`: query, status, project, tag, priority, remind_before, limit
 - `guardar_tarea`: crea si no hay `id` y actualiza si lo hay; incluye el recordatorio y `tags`
 - `leer_contexto`: id
 - `escribir_contexto`: id, content, mode = replace | append

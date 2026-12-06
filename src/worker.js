@@ -158,12 +158,14 @@ function normTags(v) {
   return [...seen.values()];
 }
 
-async function listTasks(env, { query, status = "abiertas", project, tag, remind_before, due_from, due_to, limit = 50 } = {}) {
+async function listTasks(env, { query, status = "abiertas", project, tag, priority, remind_before, due_from, due_to, limit = 50 } = {}) {
   const where = [];
   const args = [];
   if (status === "abiertas") where.push("status != 'completada'");
   else if (status && status !== "todas") { where.push("status = ?"); args.push(status); }
   if (project) { where.push("project = ? COLLATE NOCASE"); args.push(project); }
+  const prio = parseInt(priority);
+  if (prio >= 1 && prio <= 4) { where.push("priority = ?"); args.push(prio); }
   if (tag) {
     where.push("id IN (SELECT tt.task_id FROM task_tags tt JOIN tags g ON g.id = tt.tag_id WHERE g.name = ?)");
     args.push(String(tag).replace(/^#+/, "").trim());
@@ -376,6 +378,7 @@ const TOOLS = [
         status: { type: "string", enum: ["abiertas", "pendiente", "en_progreso", "completada", "todas"], description: "Por defecto: abiertas (pendiente + en_progreso)" },
         project: { type: "string" },
         tag: { type: "string", description: "Solo tareas con esta etiqueta" },
+        priority: { type: "integer", minimum: 1, maximum: 4, description: "Solo tareas con esta prioridad (1 urgente … 4 baja)" },
         remind_before: { type: "string", description: "ISO 8601. Solo tareas con recordatorio hasta esta fecha (útil para vencidas)" },
         limit: { type: "integer", description: "Máx. 200, por defecto 50" },
       },
