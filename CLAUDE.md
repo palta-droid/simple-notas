@@ -88,8 +88,9 @@ Secrets de producción: `AUTH_TOKEN`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y 
 | priority | INTEGER | 1 urgente … 4 baja (por defecto 2) |
 | status | TEXT | `pendiente` \| `en_progreso` \| `completada` (sin CHECK en la DB; se valida en `saveTask()`). «Abiertas» = todo lo que no es `completada`: lo usan el feed .ics, el cron y los conteos |
 | remind_at | TEXT | ISO 8601 **en UTC**, o NULL |
+| due_at | TEXT | ISO 8601 en UTC, o NULL. Vencimiento opcional; no dispara avisos |
 | context | TEXT | Markdown |
-| created_at / updated_at / completed_at | TEXT | ISO UTC |
+| created_at / updated_at / completed_at | TEXT | ISO UTC. `created_at` lo fija la DB al insertar; `saveTask()` nunca lo escribe, así que es inmutable (la UI lo muestra en el detalle, solo lectura) |
 | notified_at | TEXT | ISO UTC del aviso push enviado, o NULL (pendiente de avisar) |
 
 Tabla `push_subscriptions`: id, endpoint (UNIQUE), p256dh, auth, user_agent, created_at. No son tareas: se escriben con `savePushSubscription()` / `deletePushSubscription()`.

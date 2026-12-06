@@ -114,7 +114,7 @@ function buildIcs(tasks, origin) {
 
 // ---------- capa de datos ----------
 const LIST_COLS =
-  "id, title, project, priority, status, remind_at, created_at, updated_at, completed_at, length(context) AS context_len";
+  "id, title, project, priority, status, remind_at, due_at, created_at, updated_at, completed_at, length(context) AS context_len";
 
 async function listTasks(env, { query, status = "abiertas", project, remind_before, limit = 50 } = {}) {
   const where = [];
@@ -162,6 +162,8 @@ async function saveTask(env, input, { system = false } = {}) {
   }
   const remind = normDate(input.remind_at);
   if (remind !== undefined) fields.remind_at = remind;
+  const due = normDate(input.due_at);
+  if (due !== undefined) fields.due_at = due;
   if (input.context !== undefined) fields.context = String(input.context ?? "");
   const onlyNotified = system && input.notified_at !== undefined && !Object.keys(fields).length;
   if (system && input.notified_at !== undefined) fields.notified_at = input.notified_at;
@@ -277,6 +279,7 @@ const TOOLS = [
         priority: { type: "integer", minimum: 1, maximum: 4, description: "1 urgente … 4 baja (defecto 2)" },
         status: { type: "string", enum: ["pendiente", "en_progreso", "completada"] },
         remind_at: { type: ["string", "null"], description: "ISO 8601 con zona, ej. 2026-12-07T09:00:00-03:00. null para quitar" },
+        due_at: { type: ["string", "null"], description: "Fecha de vencimiento (opcional), mismo formato que remind_at. null para quitar" },
         context: { type: "string", description: "Contexto Markdown inicial (opcional al crear)" },
       },
     },
@@ -310,6 +313,10 @@ function taskLine(t, tz) {
     const overdue = t.status !== "completada" && new Date(t.remind_at) < new Date();
     parts.push(`⏰ ${fmtLocal(t.remind_at, tz)}${overdue ? " VENCIDO" : ""}`);
   }
+  if (t.due_at) {
+    const late = t.status !== "completada" && new Date(t.due_at) < new Date();
+    parts.push(`📅 vence ${fmtLocal(t.due_at, tz)}${late ? " ATRASADA" : ""}`);
+  }
   if (t.context_len) parts.push("📝");
   return parts.join(" ");
 }
@@ -318,6 +325,8 @@ function taskFull(t, tz) {
   return [
     taskLine({ ...t, context_len: 0 }, tz),
     `remind_at (UTC): ${t.remind_at || "—"}`,
+    `due_at (UTC): ${t.due_at || "—"}`,
+    `creada: ${fmtLocal(t.created_at, tz)}`,
     `actualizada: ${fmtLocal(t.updated_at, tz)}`,
     "",
     "--- contexto ---",

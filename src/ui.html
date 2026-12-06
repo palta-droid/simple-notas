@@ -144,6 +144,7 @@
         <select id="dPriority"><option value="1">1 · Urgente</option><option value="2">2 · Alta</option><option value="3">3 · Media</option><option value="4">4 · Baja</option></select>
       </label>
       <label>Recordatorio <input type="datetime-local" id="dRemind"></label>
+      <label>Vencimiento <input type="datetime-local" id="dDue"></label>
       <label>Estado
         <select id="dStatus"><option value="pendiente">Pendiente</option><option value="en_progreso">En progreso</option><option value="completada">Completada</option></select>
       </label>
@@ -228,12 +229,14 @@ async function load() {
   if (!tasks.length) { list.innerHTML = '<li class="empty">Nada por aquí.</li>'; }
   else list.innerHTML = tasks.map(t => {
     const late = t.remind_at && t.status !== "completada" && new Date(t.remind_at) < new Date();
+    const dueLate = t.due_at && t.status !== "completada" && new Date(t.due_at) < new Date();
     return `<li class="task ${t.status === "completada" ? "done" : ""}" data-id="${t.id}">
       <button class="chk" style="--pc:${PCOL[t.priority]}" data-chk="${t.id}" aria-label="Completar"></button>
       <div><div class="title">${esc(t.title)}</div>
         <div class="meta">
           ${t.status === "en_progreso" ? '<span class="prog">▶ En progreso</span>' : ""}
           ${t.remind_at ? `<span class="${late ? "late" : ""}">⏰ ${fmt(t.remind_at)}</span>` : ""}
+          ${t.due_at ? `<span class="${dueLate ? "late" : ""}">📅 ${fmt(t.due_at)}</span>` : ""}
           ${t.project ? `<span class="proj">${esc(t.project)}</span>` : ""}
           ${t.context_len ? "<span>📝 contexto</span>" : ""}
         </div></div></li>`;
@@ -300,8 +303,9 @@ async function openTask(id) {
   $("#dPriority").value = current.priority;
   $("#dStatus").value = current.status;
   $("#dRemind").value = toLocalInput(current.remind_at);
+  $("#dDue").value = toLocalInput(current.due_at);
   $("#dContext").value = current.context || "";
-  $("#dMeta").textContent = "#" + current.id + " · creada " + new Date(current.created_at).toLocaleDateString("es-CL");
+  $("#dMeta").textContent = "#" + current.id + " · creada " + new Date(current.created_at).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" });
   $("#dSaved").textContent = ""; dirty = false;
   setMode(current.context ? "view" : "edit");
   $("#drawer").classList.add("open"); $("#drawer").setAttribute("aria-hidden", "false");
@@ -320,15 +324,16 @@ function setMode(m) {
   $("#dPreview").hidden = !view; $("#dContext").hidden = view;
 }
 document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => setMode(t.dataset.mode)));
-["#dTitle", "#dProject", "#dPriority", "#dStatus", "#dRemind", "#dContext"].forEach(s =>
+["#dTitle", "#dProject", "#dPriority", "#dStatus", "#dRemind", "#dDue", "#dContext"].forEach(s =>
   $(s).addEventListener("input", () => { dirty = true; $("#dSaved").textContent = ""; }));
 
 async function save() {
   if (!current) return;
-  const remind = $("#dRemind").value;
+  const remind = $("#dRemind").value, due = $("#dDue").value;
   current = await api("/api/tasks/" + current.id, { method: "PATCH", body: {
     title: $("#dTitle").value, project: $("#dProject").value, priority: +$("#dPriority").value,
     status: $("#dStatus").value, remind_at: remind ? new Date(remind).toISOString() : null,
+    due_at: due ? new Date(due).toISOString() : null,
     context: $("#dContext").value,
   }});
   dirty = false; $("#dSaved").textContent = "Guardado ✓"; load();
