@@ -5,8 +5,8 @@ App de tareas personal tipo Todoist: cada tarea tiene un contexto Markdown y un 
 ## Herramientas MCP
 | Herramienta | Qué hace |
 |---|---|
-| `buscar_tareas` | Lista o busca tareas (texto, proyecto, estado, recordatorios vencidos). Por defecto trae las abiertas (pendiente + en_progreso) |
-| `guardar_tarea` | Crea o actualiza: título, proyecto, prioridad, estado (`pendiente`, `en_progreso`, `completada`) recordatorio y vencimiento opcional `due_at` (el recordatorio también genera el evento de calendario y el aviso push) |
+| `buscar_tareas` | Lista o busca tareas (texto, proyecto, etiqueta `tag`, estado, recordatorios vencidos). Por defecto trae las abiertas (pendiente + en_progreso) |
+| `guardar_tarea` | Crea o actualiza: título, proyecto, prioridad, estado (`pendiente`, `en_progreso`, `completada`) recordatorio, vencimiento opcional `due_at` y etiquetas `tags` (arreglo de nombres que reemplaza las actuales; las nuevas se crean solas con un color; el color se cambia en la web) (el recordatorio también genera el evento de calendario y el aviso push) |
 | `leer_contexto` | Devuelve la tarea con su contexto .md |
 | `escribir_contexto` | Reemplaza o agrega texto al contexto .md |
 

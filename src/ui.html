@@ -66,6 +66,23 @@
   .meta .late{color:var(--p1);font-weight:600}
   .meta .proj::before{content:"# "}
   .empty{color:var(--muted);padding:30px 6px;text-align:center}
+  /* etiquetas */
+  .tag{display:inline-flex;align-items:center;gap:5px;padding:0 8px;border-radius:99px;font-size:12px;line-height:20px;color:var(--ink);
+    background:color-mix(in srgb,var(--tc) 16%,transparent);border:1px solid color-mix(in srgb,var(--tc) 45%,transparent)}
+  .tag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--tc);flex:none}
+  .tag button{all:unset;cursor:pointer;color:var(--muted);padding:0 2px}
+  .tag button:hover{color:var(--p1)}
+  #tags{display:flex;flex-direction:column;gap:2px}
+  #tags button::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--tc);flex:none;margin:5px 8px 0 0}
+  #tags button span.n{flex:1}
+  .tagbox{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
+  .tagbox input{flex:1;min-width:110px;border:0;background:transparent;padding:2px;font-size:13px}
+  .tagbox input:focus{outline:none}
+  .trow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+  .trow input[type=text]{flex:1;min-width:0;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
+  .trow input[type=color]{width:38px;height:34px;padding:2px;border:1px solid var(--line);border-radius:7px;background:var(--bg);cursor:pointer}
+  .trow .count{color:var(--muted);font-size:12px;min-width:20px;text-align:right}
+  #tagRows{max-height:50vh;overflow:auto;margin-bottom:6px}
   /* editor */
   .drawer{position:fixed;top:0;right:0;height:100vh;width:min(560px,100vw);background:var(--panel);border-left:1px solid var(--line);
     transform:translateX(100%);visibility:hidden;transition:transform .18s ease,visibility .18s;display:flex;flex-direction:column;z-index:5}
@@ -98,6 +115,7 @@
     nav h1,nav .sec,nav .spacer{display:none}
     nav button{white-space:nowrap}
     .top input{width:140px}
+    #tags{flex-direction:row}
   }
 </style>
 </head>
@@ -111,6 +129,9 @@
     <button data-view="completadas">Completadas</button>
     <div class="sec">Proyectos</div>
     <div id="projects"></div>
+    <div class="sec">Etiquetas</div>
+    <div id="tags"></div>
+    <button class="link" data-action="tags">🏷 Gestionar etiquetas</button>
     <div class="spacer"></div>
     <button class="link" data-action="push">🔔 Notificaciones <span class="count" id="pushChip"></span></button>
     <button class="link" data-action="calendar">📅 Suscribirse al calendario</button>
@@ -124,7 +145,7 @@
     <form class="add" id="addForm">
       <input id="addInput" placeholder="Nueva tarea… (ej: Llamar al banco #finanzas !1)" autocomplete="off">
     </form>
-    <div class="hint">Atajos: <b>#proyecto</b> asigna proyecto, <b>!1</b>–<b>!4</b> prioridad.</div>
+    <div class="hint">Atajos: <b>#proyecto</b> asigna proyecto, <b>@etiqueta</b> agrega etiquetas, <b>!1</b>–<b>!4</b> prioridad.</div>
     <ul id="list"></ul>
   </main>
 </div>
@@ -149,6 +170,9 @@
         <select id="dStatus"><option value="pendiente">Pendiente</option><option value="en_progreso">En progreso</option><option value="completada">Completada</option></select>
       </label>
     </div>
+    <label>Etiquetas
+      <div class="tagbox" id="dTagBox"><input id="dTagInput" list="tagList" placeholder="Agregar etiqueta…" autocomplete="off" maxlength="32"></div>
+    </label>
     <div class="ctxbar">
       <strong>Contexto (.md)</strong>
       <button class="tab on" data-mode="edit">Editar</button>
@@ -160,6 +184,19 @@
   </div>
 </aside>
 <datalist id="projList"></datalist>
+<datalist id="tagList"></datalist>
+
+<dialog id="tagDialog">
+  <h3>Etiquetas</h3>
+  <p>Cambia el color o el nombre, o elimina una etiqueta (se quita de todas las tareas). Las etiquetas nuevas también se crean al escribirlas en una tarea.</p>
+  <div id="tagRows"></div>
+  <div class="trow">
+    <input type="color" id="tagNewColor" value="#3b82f6" aria-label="Color">
+    <input type="text" id="tagNewName" placeholder="Nueva etiqueta" maxlength="32">
+    <button class="btn primary" id="tagAdd">Añadir</button>
+  </div>
+  <div class="acts"><button class="btn ghost" id="tagClose">Cerrar</button></div>
+</dialog>
 
 <dialog id="calDialog">
   <h3>Suscribirse al calendario</h3>
@@ -186,10 +223,13 @@
 
 <script>
 const PCOL = {1:"var(--p1)",2:"var(--p2)",3:"var(--p3)",4:"var(--p4)"};
-let view = "pendientes", project = null, current = null, dirty = false;
+let view = "pendientes", project = null, tagFilter = null, current = null, dirty = false;
+let allTags = [], tagColors = {}, curTags = [];
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const tagColor = (name) => /^#[0-9a-f]{6}$/i.test(tagColors[name.toLowerCase()]) ? tagColors[name.toLowerCase()] : "#78716c";
+const tagChip = (name, rm) => `<span class="tag" style="--tc:${tagColor(name)}">${esc(name)}${rm !== undefined ? `<button type="button" data-rm="${rm}" aria-label="Quitar ${esc(name)}">×</button>` : ""}</span>`;
 
 async function api(path, opts = {}) {
   const r = await fetch(path, { headers: { "content-type": "application/json" }, ...opts,
@@ -224,7 +264,9 @@ async function load() {
   if (view === "progreso") params.set("status", "en_progreso");
   if (view === "hoy") params.set("remind_before", endOfToday());
   if (view === "proyecto") params.set("project", project);
-  const tasks = await api("/api/tasks?" + params);
+  if (view === "etiqueta") params.set("tag", tagFilter);
+  const [tasks, tags] = await Promise.all([api("/api/tasks?" + params), api("/api/tags")]);
+  allTags = tags; tagColors = Object.fromEntries(tags.map(g => [g.name.toLowerCase(), g.color]));
   const list = $("#list");
   if (!tasks.length) { list.innerHTML = '<li class="empty">Nada por aquí.</li>'; }
   else list.innerHTML = tasks.map(t => {
@@ -238,6 +280,7 @@ async function load() {
           ${t.remind_at ? `<span class="${late ? "late" : ""}">⏰ ${fmt(t.remind_at)}</span>` : ""}
           ${t.due_at ? `<span class="${dueLate ? "late" : ""}">📅 ${fmt(t.due_at)}</span>` : ""}
           ${t.project ? `<span class="proj">${esc(t.project)}</span>` : ""}
+          ${(t.tags || []).map(g => tagChip(g)).join("")}
           ${t.context_len ? "<span>📝 contexto</span>" : ""}
         </div></div></li>`;
   }).join("");
@@ -255,6 +298,10 @@ async function loadSidebar() {
   $("#projects").innerHTML = projects.map(p =>
     `<button data-project="${esc(p.project)}" class="${view === "proyecto" && project === p.project ? "on" : ""}"># ${esc(p.project)} <span class="count">${p.n}</span></button>`).join("");
   $("#projList").innerHTML = projects.map(p => `<option value="${esc(p.project)}">`).join("");
+  $("#tags").innerHTML = allTags.map(g =>
+    `<button data-tag="${esc(g.name)}" style="--tc:${tagColor(g.name)}" class="${view === "etiqueta" && tagFilter === g.name ? "on" : ""}"><span class="n">${esc(g.name)}</span> <span class="count">${g.n || ""}</span></button>`).join("");
+  $("#tagList").innerHTML = allTags.map(g => `<option value="${esc(g.name)}">`).join("");
+  if (current) renderDTags();
   document.querySelectorAll("nav [data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === view));
 }
 
@@ -262,8 +309,10 @@ $("#nav").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.action === "calendar") return openCalendar();
   if (b.dataset.action === "push") return openPush();
-  if (b.dataset.view) { view = b.dataset.view; project = null; $("#viewTitle").textContent = b.firstChild.textContent.trim(); }
-  if (b.dataset.project !== undefined) { view = "proyecto"; project = b.dataset.project; $("#viewTitle").textContent = "# " + project; }
+  if (b.dataset.action === "tags") return openTags();
+  if (b.dataset.view) { view = b.dataset.view; project = tagFilter = null; $("#viewTitle").textContent = b.firstChild.textContent.trim(); }
+  if (b.dataset.project !== undefined) { view = "proyecto"; project = b.dataset.project; tagFilter = null; $("#viewTitle").textContent = "# " + project; }
+  if (b.dataset.tag !== undefined) { view = "etiqueta"; tagFilter = b.dataset.tag; project = null; $("#viewTitle").textContent = "🏷 " + tagFilter; }
   load();
 });
 
@@ -275,6 +324,10 @@ $("#addForm").addEventListener("submit", async (e) => {
   const body = {};
   text = text.replace(/(^|\s)!([1-4])(?=\s|$)/, (_, s, p) => { body.priority = +p; return s; });
   text = text.replace(/(^|\s)#([\p{L}\p{N}_-]+)/u, (_, s, p) => { body.project = p; return s; });
+  const tags = [];
+  text = text.replace(/(^|\s)@([\p{L}\p{N}_-]+)/gu, (_, s, g) => { tags.push(g.replace(/_/g, " ")); return s; });
+  if (view === "etiqueta") tags.push(tagFilter);
+  if (tags.length) body.tags = tags;
   if (!body.project && view === "proyecto") body.project = project;
   body.title = text.replace(/\s+/g, " ").trim();
   if (!body.title) return;
@@ -305,6 +358,7 @@ async function openTask(id) {
   $("#dRemind").value = toLocalInput(current.remind_at);
   $("#dDue").value = toLocalInput(current.due_at);
   $("#dContext").value = current.context || "";
+  curTags = [...(current.tags || [])]; $("#dTagInput").value = ""; renderDTags();
   $("#dMeta").textContent = "#" + current.id + " · creada " + new Date(current.created_at).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" });
   $("#dSaved").textContent = ""; dirty = false;
   setMode(current.context ? "view" : "edit");
@@ -324,6 +378,72 @@ function setMode(m) {
   $("#dPreview").hidden = !view; $("#dContext").hidden = view;
 }
 document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => setMode(t.dataset.mode)));
+
+// etiquetas en el editor
+function renderDTags() {
+  $("#dTagBox").querySelectorAll(".tag").forEach(el => el.remove());
+  $("#dTagInput").insertAdjacentHTML("beforebegin", curTags.map((g, i) => tagChip(g, i)).join(""));
+}
+function addDTag() {
+  const name = $("#dTagInput").value.replace(/^#+/, "").replace(/,/g, " ").replace(/\s+/g, " ").trim();
+  $("#dTagInput").value = "";
+  if (!name || curTags.some(g => g.toLowerCase() === name.toLowerCase())) return;
+  // Si ya existe con otra capitalización, se usa el nombre existente.
+  curTags.push(allTags.find(g => g.name.toLowerCase() === name.toLowerCase())?.name || name);
+  dirty = true; $("#dSaved").textContent = ""; renderDTags();
+}
+$("#dTagBox").addEventListener("click", (e) => {
+  const rm = e.target.closest("[data-rm]");
+  if (rm) { curTags.splice(+rm.dataset.rm, 1); dirty = true; $("#dSaved").textContent = ""; renderDTags(); }
+  else $("#dTagInput").focus();
+});
+$("#dTagInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addDTag(); }
+  else if (e.key === "Backspace" && !$("#dTagInput").value && curTags.length) { curTags.pop(); dirty = true; renderDTags(); }
+});
+$("#dTagInput").addEventListener("change", addDTag);
+
+// diálogo de gestión de etiquetas
+function renderTagRows() {
+  $("#tagRows").innerHTML = allTags.length ? allTags.map(g =>
+    `<div class="trow" data-id="${g.id}" data-name="${esc(g.name)}">
+      <input type="color" value="${tagColor(g.name)}" data-f="color" aria-label="Color de ${esc(g.name)}">
+      <input type="text" value="${esc(g.name)}" data-f="name" maxlength="32" aria-label="Nombre">
+      <span class="count" title="Tareas abiertas">${g.n || ""}</span>
+      <button class="btn danger" data-del aria-label="Eliminar ${esc(g.name)}">🗑</button></div>`).join("")
+    : '<p>Aún no hay etiquetas.</p>';
+}
+function openTags() { renderTagRows(); $("#tagDialog").showModal(); }
+$("#tagRows").addEventListener("change", async (e) => {
+  const input = e.target.closest("[data-f]"), row = e.target.closest(".trow"); if (!input || !row) return;
+  const old = row.dataset.name;
+  try {
+    const t = await api("/api/tags/" + row.dataset.id, { method: "PATCH", body: { [input.dataset.f]: input.value } });
+    if (view === "etiqueta" && tagFilter.toLowerCase() === old.toLowerCase()) { tagFilter = t.name; $("#viewTitle").textContent = "🏷 " + t.name; }
+  } catch {}
+  await load(); renderTagRows();
+});
+$("#tagRows").addEventListener("click", async (e) => {
+  const del = e.target.closest("[data-del]"); if (!del) return;
+  const row = del.closest(".trow");
+  if (!confirm(`¿Eliminar la etiqueta «${row.dataset.name}»? Se quitará de todas las tareas.`)) return;
+  await api("/api/tags/" + row.dataset.id, { method: "DELETE" });
+  curTags = curTags.filter(g => g.toLowerCase() !== row.dataset.name.toLowerCase());
+  if (view === "etiqueta" && tagFilter.toLowerCase() === row.dataset.name.toLowerCase()) {
+    view = "pendientes"; tagFilter = null; $("#viewTitle").textContent = "Pendientes";
+  }
+  await load(); renderTagRows();
+});
+$("#tagAdd").addEventListener("click", async () => {
+  const name = $("#tagNewName").value.trim(); if (!name) return;
+  try {
+    await api("/api/tags", { method: "POST", body: { name, color: $("#tagNewColor").value } });
+    $("#tagNewName").value = "";
+  } catch {}
+  await load(); renderTagRows();
+});
+$("#tagNewName").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#tagAdd").click(); });
+$("#tagClose").addEventListener("click", () => $("#tagDialog").close());
 ["#dTitle", "#dProject", "#dPriority", "#dStatus", "#dRemind", "#dDue", "#dContext"].forEach(s =>
   $(s).addEventListener("input", () => { dirty = true; $("#dSaved").textContent = ""; }));
 
@@ -334,6 +454,7 @@ async function save() {
     title: $("#dTitle").value, project: $("#dProject").value, priority: +$("#dPriority").value,
     status: $("#dStatus").value, remind_at: remind ? new Date(remind).toISOString() : null,
     due_at: due ? new Date(due).toISOString() : null,
+    tags: curTags,
     context: $("#dContext").value,
   }});
   dirty = false; $("#dSaved").textContent = "Guardado ✓"; load();

@@ -113,15 +113,61 @@ function buildIcs(tasks, origin) {
 }
 
 // ---------- capa de datos ----------
+// Nombres de etiquetas de la tarea en una sola columna (separador U+001F); parseTags() la convierte en `tags: []`.
+const TAGS_COL =
+  "(SELECT group_concat(g.name, char(31)) FROM task_tags tt JOIN tags g ON g.id = tt.tag_id WHERE tt.task_id = tasks.id) AS tags_raw";
 const LIST_COLS =
-  "id, title, project, priority, status, remind_at, due_at, created_at, updated_at, completed_at, length(context) AS context_len";
+  `id, title, project, priority, status, remind_at, due_at, created_at, updated_at, completed_at, length(context) AS context_len, ${TAGS_COL}`;
 
-async function listTasks(env, { query, status = "abiertas", project, remind_before, limit = 50 } = {}) {
+function parseTags(row) {
+  if (!row) return row;
+  const raw = row.tags_raw;
+  delete row.tags_raw;
+  row.tags = raw ? raw.split("\x1f").sort((a, b) => a.localeCompare(b)) : [];
+  return row;
+}
+
+const TAG_PALETTE = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6", "#3b82f6", "#8b5cf6", "#ec4899", "#78716c", "#06b6d4"];
+const MAX_TAGS_PER_TASK = 10;
+
+function normTagName(v) {
+  const n = String(v ?? "").replace(/[\x00-\x1f]/g, " ").replace(/^#+/, "").replace(/\s+/g, " ").trim();
+  if (!n) throw new Error("La etiqueta no puede estar vacía");
+  if (n.length > 32) throw new Error("La etiqueta admite hasta 32 caracteres");
+  if (n.includes(",")) throw new Error("La etiqueta no puede contener comas");
+  return n;
+}
+
+function normTagColor(v) {
+  const c = String(v ?? "").trim().toLowerCase();
+  if (!/^#[0-9a-f]{6}$/.test(c)) throw new Error("color debe ser #rrggbb");
+  return c;
+}
+
+// Acepta un arreglo o un texto separado por comas; quita duplicados sin distinguir mayúsculas.
+function normTags(v) {
+  const list = Array.isArray(v) ? v : typeof v === "string" ? v.split(",") : v == null ? [] : null;
+  if (!list) throw new Error("tags debe ser un arreglo de textos");
+  const seen = new Map();
+  for (const item of list) {
+    if (typeof item === "string" && !item.trim()) continue;
+    const n = normTagName(item);
+    seen.set(n.toLowerCase(), seen.get(n.toLowerCase()) ?? n);
+  }
+  if (seen.size > MAX_TAGS_PER_TASK) throw new Error(`Máximo ${MAX_TAGS_PER_TASK} etiquetas por tarea`);
+  return [...seen.values()];
+}
+
+async function listTasks(env, { query, status = "abiertas", project, tag, remind_before, limit = 50 } = {}) {
   const where = [];
   const args = [];
   if (status === "abiertas") where.push("status != 'completada'");
   else if (status && status !== "todas") { where.push("status = ?"); args.push(status); }
   if (project) { where.push("project = ? COLLATE NOCASE"); args.push(project); }
+  if (tag) {
+    where.push("id IN (SELECT tt.task_id FROM task_tags tt JOIN tags g ON g.id = tt.tag_id WHERE g.name = ?)");
+    args.push(String(tag).replace(/^#+/, "").trim());
+  }
   if (query) {
     where.push("(title LIKE ? OR context LIKE ? OR project LIKE ?)");
     const q = `%${query}%`;
@@ -135,11 +181,71 @@ async function listTasks(env, { query, status = "abiertas", project, remind_befo
   const sql = `SELECT ${LIST_COLS} FROM tasks ${where.length ? "WHERE " + where.join(" AND ") : ""}
     ORDER BY status = 'completada', status != 'en_progreso', remind_at IS NULL, remind_at, priority, id DESC LIMIT ${lim}`;
   const { results } = await env.DB.prepare(sql).bind(...args).all();
-  return results;
+  return results.map(parseTags);
 }
 
 async function getTask(env, id) {
-  return env.DB.prepare("SELECT * FROM tasks WHERE id = ?").bind(id).first();
+  return parseTags(await env.DB.prepare(`SELECT *, ${TAGS_COL} FROM tasks WHERE id = ?`).bind(id).first());
+}
+
+// Reemplaza las etiquetas de una tarea. Las que no existen se crean con un color de la paleta.
+async function setTaskTags(env, taskId, names) {
+  const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM tags").first();
+  const stmts = names.map((name, i) =>
+    env.DB.prepare("INSERT OR IGNORE INTO tags (name, color) VALUES (?, ?)").bind(name, TAG_PALETTE[(n + i) % TAG_PALETTE.length]));
+  stmts.push(env.DB.prepare("DELETE FROM task_tags WHERE task_id = ?").bind(taskId));
+  for (const name of names) {
+    stmts.push(env.DB.prepare("INSERT OR IGNORE INTO task_tags (task_id, tag_id) SELECT ?, id FROM tags WHERE name = ?").bind(taskId, name));
+  }
+  await env.DB.batch(stmts);
+}
+
+// --- etiquetas (tabla aparte; el color es #rrggbb) ---
+async function listTags(env) {
+  const { results } = await env.DB.prepare(
+    `SELECT g.id, g.name, g.color, COUNT(t.id) AS n FROM tags g
+     LEFT JOIN task_tags tt ON tt.tag_id = g.id
+     LEFT JOIN tasks t ON t.id = tt.task_id AND t.status != 'completada'
+     GROUP BY g.id ORDER BY g.name`
+  ).all();
+  return results;
+}
+
+async function saveTag(env, input) {
+  const fields = {};
+  if (input.name !== undefined) fields.name = normTagName(input.name);
+  if (input.color !== undefined) fields.color = normTagColor(input.color);
+  try {
+    if (input.id) {
+      const keys = Object.keys(fields);
+      if (keys.length) {
+        const r = await env.DB.prepare(`UPDATE tags SET ${keys.map((k) => `${k} = ?`).join(", ")} WHERE id = ?`)
+          .bind(...keys.map((k) => fields[k]), input.id).run();
+        if (!r.meta.changes) throw new Error(`No existe la etiqueta ${input.id}`);
+      }
+      const row = await env.DB.prepare("SELECT id, name, color FROM tags WHERE id = ?").bind(input.id).first();
+      if (!row) throw new Error(`No existe la etiqueta ${input.id}`);
+      return row;
+    }
+    if (!fields.name) throw new Error("Para crear una etiqueta se necesita name");
+    if (!fields.color) {
+      const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM tags").first();
+      fields.color = TAG_PALETTE[n % TAG_PALETTE.length];
+    }
+    return await env.DB.prepare("INSERT INTO tags (name, color) VALUES (?, ?) RETURNING id, name, color")
+      .bind(fields.name, fields.color).first();
+  } catch (e) {
+    if (/UNIQUE/i.test(e.message)) throw new Error("Ya existe una etiqueta con ese nombre");
+    throw e;
+  }
+}
+
+async function deleteTag(env, id) {
+  const [, r] = await env.DB.batch([
+    env.DB.prepare("DELETE FROM task_tags WHERE tag_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM tags WHERE id = ?").bind(id),
+  ]);
+  return r.meta.changes > 0;
 }
 
 // opts.system = true solo desde el cron: permite escribir notified_at (la API y el MCP nunca lo envían).
@@ -165,6 +271,7 @@ async function saveTask(env, input, { system = false } = {}) {
   const due = normDate(input.due_at);
   if (due !== undefined) fields.due_at = due;
   if (input.context !== undefined) fields.context = String(input.context ?? "");
+  const tags = input.tags !== undefined ? normTags(input.tags) : undefined;
   const onlyNotified = system && input.notified_at !== undefined && !Object.keys(fields).length;
   if (system && input.notified_at !== undefined) fields.notified_at = input.notified_at;
 
@@ -183,6 +290,7 @@ async function saveTask(env, input, { system = false } = {}) {
     const keys = Object.keys(fields);
     await env.DB.prepare(`UPDATE tasks SET ${keys.map((k) => `${k} = ?`).join(", ")} WHERE id = ?`)
       .bind(...keys.map((k) => fields[k]), input.id).run();
+    if (tags !== undefined) await setTaskTags(env, input.id, tags);
     return getTask(env, input.id);
   }
   if (!fields.title) throw new Error("Para crear una tarea se necesita title");
@@ -191,11 +299,15 @@ async function saveTask(env, input, { system = false } = {}) {
   const row = await env.DB.prepare(
     `INSERT INTO tasks (${keys.join(", ")}) VALUES (${keys.map(() => "?").join(", ")}) RETURNING id`
   ).bind(...keys.map((k) => fields[k])).first();
+  if (tags !== undefined) await setTaskTags(env, row.id, tags);
   return getTask(env, row.id);
 }
 
 async function deleteTask(env, id) {
-  const r = await env.DB.prepare("DELETE FROM tasks WHERE id = ?").bind(id).run();
+  const [, r] = await env.DB.batch([
+    env.DB.prepare("DELETE FROM task_tags WHERE task_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM tasks WHERE id = ?").bind(id),
+  ]);
   return r.meta.changes > 0;
 }
 
@@ -260,6 +372,7 @@ const TOOLS = [
         query: { type: "string", description: "Texto a buscar en título, proyecto o contexto" },
         status: { type: "string", enum: ["abiertas", "pendiente", "en_progreso", "completada", "todas"], description: "Por defecto: abiertas (pendiente + en_progreso)" },
         project: { type: "string" },
+        tag: { type: "string", description: "Solo tareas con esta etiqueta" },
         remind_before: { type: "string", description: "ISO 8601. Solo tareas con recordatorio hasta esta fecha (útil para vencidas)" },
         limit: { type: "integer", description: "Máx. 200, por defecto 50" },
       },
@@ -276,6 +389,7 @@ const TOOLS = [
         id: { type: "integer", description: "Omitir para crear" },
         title: { type: "string" },
         project: { type: "string" },
+        tags: { type: "array", items: { type: "string" }, description: "Etiquetas (máx. 10). Reemplaza las actuales; las nuevas se crean solas. [] quita todas" },
         priority: { type: "integer", minimum: 1, maximum: 4, description: "1 urgente … 4 baja (defecto 2)" },
         status: { type: "string", enum: ["pendiente", "en_progreso", "completada"] },
         remind_at: { type: ["string", "null"], description: "ISO 8601 con zona, ej. 2026-12-07T09:00:00-03:00. null para quitar" },
@@ -308,6 +422,7 @@ const TOOLS = [
 function taskLine(t, tz) {
   const parts = [`#${t.id}`, t.status === "completada" ? "[x]" : t.status === "en_progreso" ? "[~]" : "[ ]", t.title];
   if (t.project) parts.push(`(${t.project})`);
+  if (t.tags?.length) parts.push(t.tags.map((g) => `#${g.replace(/ /g, "_")}`).join(" "));
   parts.push(`P${t.priority}`);
   if (t.remind_at) {
     const overdue = t.status !== "completada" && new Date(t.remind_at) < new Date();
@@ -469,6 +584,23 @@ async function handleApi(req, env, url) {
   const parts = url.pathname.split("/").filter(Boolean); // ["api", "tasks", id?]
   try {
     if (parts[1] === "projects" && req.method === "GET") return json(await listProjects(env));
+    if (parts[1] === "tags") {
+      const tagId = parts[2] ? parseInt(parts[2]) : null;
+      if (!tagId) {
+        if (req.method === "GET") return json(await listTags(env));
+        if (req.method === "POST") {
+          const { name, color } = await req.json();
+          return json(await saveTag(env, { name, color }), 201);
+        }
+      } else {
+        if (req.method === "PATCH") {
+          const { name, color } = await req.json();
+          return json(await saveTag(env, { id: tagId, name, color }));
+        }
+        if (req.method === "DELETE") return (await deleteTag(env, tagId)) ? json({ ok: true }) : json({ error: "No encontrada" }, 404);
+      }
+      return json({ error: "Método no permitido" }, 405);
+    }
     if (parts[1] === "calendar" && req.method === "GET") {
       const feed = `${url.origin}/calendario/${encodeURIComponent(env.AUTH_TOKEN)}.ics`;
       return json({ url: feed, webcal: feed.replace(/^https?:/, "webcal:") }, 200, { "cache-control": "no-store" });

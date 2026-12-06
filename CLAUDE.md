@@ -26,6 +26,7 @@ src/ui.html              # interfaz web, importada como módulo de texto
 public/                  # PWA pública: manifest.webmanifest, sw.js, íconos
 migrations/0001_init.sql # esquema D1 (tabla tasks)
 migrations/0002_push.sql # tabla push_subscriptions + columna tasks.notified_at
+migrations/0003_tags.sql # tablas tags (nombre + color) y task_tags (N:M)
 scripts/generate-vapid.mjs # genera las claves VAPID
 scripts/generate-icons.mjs # regenera los PNG de public/ (sin dependencias)
 wrangler.jsonc           # config: binding DB, var TZ, assets, cron "* * * * *"
@@ -40,7 +41,8 @@ wrangler.jsonc           # config: binding DB, var TZ, assets, cron "* * * * *"
 | `/` | cookie | UI. `/?tarea=<id>` abre el panel de esa tarea |
 | `/login`, `/logout` | — | login con token, cookie `notas_token`. El campo `next` vuelve a la ruta pedida (solo rutas internas, `safeNext()`) |
 | `/manifest.webmanifest`, `/sw.js`, `/icon*.png`, `/icon.svg` | pública | archivos de `public/` |
-| `/api/tasks[/<id>]`, `/api/projects` | cookie o Bearer | CRUD que usa la web |
+| `/api/tasks[/<id>]`, `/api/projects` | cookie o Bearer | CRUD que usa la web (`GET /api/tasks?tag=<nombre>` filtra por etiqueta) |
+| `/api/tags[/<id>]` | cookie o Bearer | GET lista `{id,name,color,n}` (n = tareas abiertas); POST `{name,color?}`; PATCH `{name?,color?}`; DELETE |
 | `GET /api/calendar` | cookie o Bearer | devuelve `{url, webcal}` del feed (la UI no lleva el token en el HTML) |
 | `GET /api/push/key` | cookie o Bearer | `{key}`: clave pública VAPID |
 | `POST /api/push/subscribe` | cookie o Bearer | body = `PushSubscription.toJSON()`; upsert por `endpoint` |
@@ -93,6 +95,8 @@ Secrets de producción: `AUTH_TOKEN`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y 
 | created_at / updated_at / completed_at | TEXT | ISO UTC. `created_at` lo fija la DB al insertar; `saveTask()` nunca lo escribe, así que es inmutable (la UI lo muestra en el detalle, solo lectura) |
 | notified_at | TEXT | ISO UTC del aviso push enviado, o NULL (pendiente de avisar) |
 
+Etiquetas: tabla `tags` (id, `name` UNIQUE sin distinguir mayúsculas, máx. 32 caracteres y sin comas, `color` `#rrggbb`) y `task_tags` (task_id, tag_id). Las tareas llevan `tags: [nombres]` (máx. 10), armado con `TAGS_COL` + `parseTags()`; las listas no hacen consultas extra. `saveTask()` acepta `tags` (arreglo o texto separado por comas) y **reemplaza** el conjunto; las que no existen se crean con un color de `TAG_PALETTE`. Los colores se editan solo por `/api/tags` (UI «🏷 Gestionar etiquetas»); el MCP no cambia colores. El color se usa solo en la UI (el feed .ics y el push no lo llevan).
+
 Tabla `push_subscriptions`: id, endpoint (UNIQUE), p256dh, auth, user_agent, created_at. No son tareas: se escriben con `savePushSubscription()` / `deletePushSubscription()`.
 
 Reglas:
@@ -103,8 +107,8 @@ Reglas:
 - Un cambio de esquema = una nueva migración `migrations/000N_*.sql`. Nunca edites una migración ya aplicada.
 
 ## Herramientas MCP (en `TOOLS` y `callTool`)
-- `buscar_tareas`: query, status, project, remind_before, limit
-- `guardar_tarea`: crea si no hay `id` y actualiza si lo hay; incluye el recordatorio
+- `buscar_tareas`: query, status, project, tag, remind_before, limit
+- `guardar_tarea`: crea si no hay `id` y actualiza si lo hay; incluye el recordatorio y `tags`
 - `leer_contexto`: id
 - `escribir_contexto`: id, content, mode = replace | append
 
