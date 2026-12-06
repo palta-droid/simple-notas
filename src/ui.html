@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Notas</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161614" media="(prefers-color-scheme: dark)">
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<style>
+  :root{
+    --bg:#f7f6f3; --panel:#fff; --ink:#1d1d1b; --muted:#77756f; --line:#e6e3dc;
+    --accent:#c2410c; --p1:#dc2626; --p2:#ea8a0c; --p3:#2563eb; --p4:#9ca3af; --ok:#15803d;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#161614; --panel:#1f1f1c; --ink:#ecebe6; --muted:#9b998f; --line:#33322d; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+  button,input,select,textarea{font:inherit;color:inherit}
+  .app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+  nav{padding:20px 14px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+  nav h1{font-size:17px;margin:0 8px 14px;letter-spacing:-.01em}
+  nav button{all:unset;cursor:pointer;padding:7px 10px;border-radius:7px;display:flex;justify-content:space-between;font-size:14px}
+  nav button:hover{background:var(--line)}
+  #projects{display:flex;flex-direction:column;gap:2px}
+  nav button.on{background:var(--line);font-weight:600}
+  nav .sec{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 10px 4px}
+  nav .count{color:var(--muted);font-size:12px}
+  nav .spacer{flex:1}
+  nav button.link{color:var(--muted);font-size:13px}
+  dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:20px;width:min(520px,calc(100vw - 32px))}
+  dialog::backdrop{background:#0006}
+  dialog h3{margin:0 0 6px;font-size:17px}
+  dialog p{margin:0 0 12px;font-size:13.5px;color:var(--muted)}
+  dialog .copy{display:flex;gap:8px}
+  dialog .copy input{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font:12.5px ui-monospace,Menlo,monospace}
+  dialog .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+  dialog a.btn{color:var(--ink)}
+  dialog .state{font-size:14px;color:var(--ink);font-weight:600}
+  dialog .state.ok{color:var(--ok)} dialog .state.bad{color:var(--p1)}
+  dialog .note{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+  nav a{color:var(--muted);font-size:13px;padding:7px 10px;text-decoration:none}
+  main{padding:28px clamp(16px,4vw,56px);max-width:860px;width:100%}
+  .top{display:flex;gap:10px;align-items:center;margin-bottom:18px}
+  .top h2{margin:0;font-size:22px;flex:1;letter-spacing:-.01em}
+  .top input{width:220px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+  .add{display:flex;gap:8px;margin-bottom:14px}
+  .add input{flex:1;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+  .add input:focus,.top input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+  .hint{font-size:12px;color:var(--muted);margin:-8px 2px 14px}
+  ul{list-style:none;margin:0;padding:0}
+  li.task{display:flex;gap:12px;align-items:flex-start;padding:11px 6px;border-bottom:1px solid var(--line);cursor:pointer}
+  li.task:hover{background:color-mix(in srgb,var(--line) 45%,transparent)}
+  .chk{all:unset;flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--pc);margin-top:2px;cursor:pointer;display:grid;place-items:center}
+  .chk:hover{background:color-mix(in srgb,var(--pc) 15%,transparent)}
+  li.done .chk{background:var(--pc)}
+  li.done .chk::after{content:"✓";color:#fff;font-size:11px}
+  li.done .title{text-decoration:line-through;color:var(--muted)}
+  .meta{display:flex;gap:10px;font-size:12.5px;color:var(--muted);margin-top:2px;flex-wrap:wrap}
+  .meta .prog{color:var(--p3);font-weight:600}
+  .meta .late{color:var(--p1);font-weight:600}
+  .meta .proj::before{content:"# "}
+  .empty{color:var(--muted);padding:30px 6px;text-align:center}
+  /* editor */
+  .drawer{position:fixed;top:0;right:0;height:100vh;width:min(560px,100vw);background:var(--panel);border-left:1px solid var(--line);
+    transform:translateX(100%);visibility:hidden;transition:transform .18s ease,visibility .18s;display:flex;flex-direction:column;z-index:5}
+  .drawer.open{transform:none;visibility:visible;box-shadow:-8px 0 30px #0002}
+  .drawer header{display:flex;gap:8px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .drawer header span{flex:1;color:var(--muted);font-size:13px}
+  .drawer .body{padding:18px;overflow:auto;display:flex;flex-direction:column;gap:14px;flex:1}
+  .drawer input.t{font-size:19px;font-weight:600;border:0;background:transparent;padding:4px 0;width:100%}
+  .drawer input.t:focus{outline:none;border-bottom:2px solid var(--accent)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+  label input,label select{padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
+  .ctxbar{display:flex;align-items:center;gap:6px}
+  .ctxbar strong{flex:1;font-size:13px}
+  .tab{all:unset;cursor:pointer;font-size:12.5px;padding:4px 9px;border-radius:6px;color:var(--muted)}
+  .tab.on{background:var(--line);color:var(--ink)}
+  textarea{width:100%;min-height:300px;flex:1;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);
+    font:13.5px/1.55 ui-monospace,"SF Mono",Menlo,monospace}
+  .md{border:1px solid var(--line);border-radius:9px;padding:4px 16px;min-height:300px;overflow:auto}
+  .md pre{background:var(--bg);padding:10px;border-radius:7px;overflow:auto}
+  .md code{font-size:13px}
+  .btn{all:unset;cursor:pointer;padding:7px 13px;border-radius:8px;font-size:14px}
+  .btn.primary{background:var(--ink);color:var(--bg)}
+  .btn.ghost:hover{background:var(--line)}
+  .btn.danger{color:var(--p1)}
+  .saved{font-size:12px;color:var(--ok)}
+  @media (max-width:700px){
+    .app{grid-template-columns:1fr}
+    nav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px;align-items:center}
+    nav h1,nav .sec,nav .spacer{display:none}
+    nav button{white-space:nowrap}
+    .top input{width:140px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav id="nav">
+    <h1>✓ Notas</h1>
+    <button data-view="pendientes">Pendientes <span class="count" id="c-pend"></span></button>
+    <button data-view="progreso">En progreso <span class="count" id="c-prog"></span></button>
+    <button data-view="hoy">Recordatorios hoy <span class="count" id="c-hoy"></span></button>
+    <button data-view="completadas">Completadas</button>
+    <div class="sec">Proyectos</div>
+    <div id="projects"></div>
+    <div class="spacer"></div>
+    <button class="link" data-action="push">🔔 Notificaciones <span class="count" id="pushChip"></span></button>
+    <button class="link" data-action="calendar">📅 Suscribirse al calendario</button>
+    <a href="/logout">Salir</a>
+  </nav>
+  <main>
+    <div class="top">
+      <h2 id="viewTitle">Pendientes</h2>
+      <input id="search" type="search" placeholder="Buscar…">
+    </div>
+    <form class="add" id="addForm">
+      <input id="addInput" placeholder="Nueva tarea… (ej: Llamar al banco #finanzas !1)" autocomplete="off">
+    </form>
+    <div class="hint">Atajos: <b>#proyecto</b> asigna proyecto, <b>!1</b>–<b>!4</b> prioridad.</div>
+    <ul id="list"></ul>
+  </main>
+</div>
+
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <header>
+    <span id="dMeta"></span>
+    <span class="saved" id="dSaved"></span>
+    <button class="btn danger" id="dDelete">Eliminar</button>
+    <button class="btn ghost" id="dClose" aria-label="Cerrar">✕</button>
+  </header>
+  <div class="body">
+    <input class="t" id="dTitle">
+    <div class="row">
+      <label>Proyecto <input id="dProject" list="projList"></label>
+      <label>Prioridad
+        <select id="dPriority"><option value="1">1 · Urgente</option><option value="2">2 · Alta</option><option value="3">3 · Media</option><option value="4">4 · Baja</option></select>
+      </label>
+      <label>Recordatorio <input type="datetime-local" id="dRemind"></label>
+      <label>Estado
+        <select id="dStatus"><option value="pendiente">Pendiente</option><option value="en_progreso">En progreso</option><option value="completada">Completada</option></select>
+      </label>
+    </div>
+    <div class="ctxbar">
+      <strong>Contexto (.md)</strong>
+      <button class="tab on" data-mode="edit">Editar</button>
+      <button class="tab" data-mode="view">Vista</button>
+    </div>
+    <textarea id="dContext" placeholder="Notas, enlaces, decisiones, contexto para Claude…"></textarea>
+    <div class="md" id="dPreview" hidden></div>
+    <div><button class="btn primary" id="dSave">Guardar</button></div>
+  </div>
+</aside>
+<datalist id="projList"></datalist>
+
+<dialog id="calDialog">
+  <h3>Suscribirse al calendario</h3>
+  <p>Agrega esta URL en Google Calendar (Otros calendarios → Desde URL) o en Apple Calendar (Archivo → Nueva suscripción). Muestra las tareas pendientes con recordatorio, con alarma a la hora exacta. La URL contiene tu token: no la compartas.</p>
+  <div class="copy"><input id="calUrl" readonly><button class="btn primary" id="calCopy">Copiar</button></div>
+  <div class="acts">
+    <a class="btn ghost" id="calWebcal" href="#">Abrir en app de calendario</a>
+    <button class="btn ghost" id="calClose">Cerrar</button>
+  </div>
+</dialog>
+
+<dialog id="pushDialog">
+  <h3>Notificaciones</h3>
+  <p>Recibe un aviso con sonido en este dispositivo cuando venza el recordatorio de una tarea. Actívalo en cada dispositivo donde lo quieras.</p>
+  <p>Estado: <span class="state" id="pushState">…</span></p>
+  <p class="note" id="pushHelp" hidden></p>
+  <div class="acts">
+    <button class="btn ghost" id="pushTest" hidden>Enviar prueba</button>
+    <button class="btn ghost" id="pushOff" hidden>Desactivar</button>
+    <button class="btn primary" id="pushOn" hidden>Activar notificaciones</button>
+    <button class="btn ghost" id="pushClose">Cerrar</button>
+  </div>
+</dialog>
+
+<script>
+const PCOL = {1:"var(--p1)",2:"var(--p2)",3:"var(--p3)",4:"var(--p4)"};
+let view = "pendientes", project = null, current = null, dirty = false;
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { headers: { "content-type": "application/json" }, ...opts,
+    body: opts.body ? JSON.stringify(opts.body) : undefined });
+  if (r.status === 401) { location.reload(); throw new Error("401"); }
+  const data = await r.json();
+  if (!r.ok) { alert(data.error || "Error"); throw new Error(data.error); }
+  return data;
+}
+
+function fmt(iso) {
+  const d = new Date(iso), now = new Date();
+  const sameDay = d.toDateString() === now.toDateString();
+  const tmrw = new Date(now); tmrw.setDate(now.getDate() + 1);
+  const time = d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
+  if (sameDay) return "Hoy " + time;
+  if (d.toDateString() === tmrw.toDateString()) return "Mañana " + time;
+  return d.toLocaleDateString("es-CL", { day: "numeric", month: "short" }) + " " + time;
+}
+function endOfToday() { const d = new Date(); d.setHours(23, 59, 59, 999); return d.toISOString(); }
+function toLocalInput(iso) {
+  if (!iso) return "";
+  const d = new Date(iso); const off = d.getTimezoneOffset();
+  return new Date(d - off * 60000).toISOString().slice(0, 16);
+}
+
+async function load() {
+  const q = $("#search").value.trim();
+  const params = new URLSearchParams({ limit: 200 });
+  if (q) params.set("query", q);
+  if (view === "completadas") params.set("status", "completada");
+  if (view === "progreso") params.set("status", "en_progreso");
+  if (view === "hoy") params.set("remind_before", endOfToday());
+  if (view === "proyecto") params.set("project", project);
+  const tasks = await api("/api/tasks?" + params);
+  const list = $("#list");
+  if (!tasks.length) { list.innerHTML = '<li class="empty">Nada por aquí.</li>'; }
+  else list.innerHTML = tasks.map(t => {
+    const late = t.remind_at && t.status !== "completada" && new Date(t.remind_at) < new Date();
+    return `<li class="task ${t.status === "completada" ? "done" : ""}" data-id="${t.id}">
+      <button class="chk" style="--pc:${PCOL[t.priority]}" data-chk="${t.id}" aria-label="Completar"></button>
+      <div><div class="title">${esc(t.title)}</div>
+        <div class="meta">
+          ${t.status === "en_progreso" ? '<span class="prog">▶ En progreso</span>' : ""}
+          ${t.remind_at ? `<span class="${late ? "late" : ""}">⏰ ${fmt(t.remind_at)}</span>` : ""}
+          ${t.project ? `<span class="proj">${esc(t.project)}</span>` : ""}
+          ${t.context_len ? "<span>📝 contexto</span>" : ""}
+        </div></div></li>`;
+  }).join("");
+  loadSidebar();
+}
+
+async function loadSidebar() {
+  const [projects, pend, hoy, prog] = await Promise.all([
+    api("/api/projects"), api("/api/tasks?limit=200"), api("/api/tasks?limit=200&remind_before=" + encodeURIComponent(endOfToday())),
+    api("/api/tasks?limit=200&status=en_progreso"),
+  ]);
+  $("#c-pend").textContent = pend.length || "";
+  $("#c-prog").textContent = prog.length || "";
+  $("#c-hoy").textContent = hoy.length || "";
+  $("#projects").innerHTML = projects.map(p =>
+    `<button data-project="${esc(p.project)}" class="${view === "proyecto" && project === p.project ? "on" : ""}"># ${esc(p.project)} <span class="count">${p.n}</span></button>`).join("");
+  $("#projList").innerHTML = projects.map(p => `<option value="${esc(p.project)}">`).join("");
+  document.querySelectorAll("nav [data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === view));
+}
+
+$("#nav").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.action === "calendar") return openCalendar();
+  if (b.dataset.action === "push") return openPush();
+  if (b.dataset.view) { view = b.dataset.view; project = null; $("#viewTitle").textContent = b.firstChild.textContent.trim(); }
+  if (b.dataset.project !== undefined) { view = "proyecto"; project = b.dataset.project; $("#viewTitle").textContent = "# " + project; }
+  load();
+});
+
+let st; $("#search").addEventListener("input", () => { clearTimeout(st); st = setTimeout(load, 200); });
+
+$("#addForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  let text = $("#addInput").value.trim(); if (!text) return;
+  const body = {};
+  text = text.replace(/(^|\s)!([1-4])(?=\s|$)/, (_, s, p) => { body.priority = +p; return s; });
+  text = text.replace(/(^|\s)#([\p{L}\p{N}_-]+)/u, (_, s, p) => { body.project = p; return s; });
+  if (!body.project && view === "proyecto") body.project = project;
+  body.title = text.replace(/\s+/g, " ").trim();
+  if (!body.title) return;
+  await api("/api/tasks", { method: "POST", body });
+  $("#addInput").value = ""; load();
+});
+
+$("#list").addEventListener("click", async (e) => {
+  const chk = e.target.closest("[data-chk]");
+  if (chk) {
+    e.stopPropagation();
+    const li = chk.closest("li");
+    const status = li.classList.contains("done") ? "pendiente" : "completada";
+    await api("/api/tasks/" + chk.dataset.chk, { method: "PATCH", body: { status } });
+    return load();
+  }
+  const li = e.target.closest("li.task"); if (li) openTask(li.dataset.id);
+});
+
+// ---------- editor ----------
+async function openTask(id) {
+  if (dirty && !confirm("Hay cambios sin guardar. ¿Descartarlos?")) return;
+  current = await api("/api/tasks/" + id);
+  $("#dTitle").value = current.title;
+  $("#dProject").value = current.project || "";
+  $("#dPriority").value = current.priority;
+  $("#dStatus").value = current.status;
+  $("#dRemind").value = toLocalInput(current.remind_at);
+  $("#dContext").value = current.context || "";
+  $("#dMeta").textContent = "#" + current.id + " · creada " + new Date(current.created_at).toLocaleDateString("es-CL");
+  $("#dSaved").textContent = ""; dirty = false;
+  setMode(current.context ? "view" : "edit");
+  $("#drawer").classList.add("open"); $("#drawer").setAttribute("aria-hidden", "false");
+}
+function closeDrawer() {
+  if (dirty && !confirm("Hay cambios sin guardar. ¿Descartarlos?")) return;
+  dirty = false; $("#drawer").classList.remove("open"); $("#drawer").setAttribute("aria-hidden", "true"); current = null;
+}
+function setMode(m) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.mode === m));
+  const view = m === "view";
+  if (view) {
+    const src = $("#dContext").value || "*Sin contexto todavía.*";
+    $("#dPreview").innerHTML = window.marked && window.DOMPurify ? DOMPurify.sanitize(marked.parse(src)) : "<pre>" + esc(src) + "</pre>";
+  }
+  $("#dPreview").hidden = !view; $("#dContext").hidden = view;
+}
+document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => setMode(t.dataset.mode)));
+["#dTitle", "#dProject", "#dPriority", "#dStatus", "#dRemind", "#dContext"].forEach(s =>
+  $(s).addEventListener("input", () => { dirty = true; $("#dSaved").textContent = ""; }));
+
+async function save() {
+  if (!current) return;
+  const remind = $("#dRemind").value;
+  current = await api("/api/tasks/" + current.id, { method: "PATCH", body: {
+    title: $("#dTitle").value, project: $("#dProject").value, priority: +$("#dPriority").value,
+    status: $("#dStatus").value, remind_at: remind ? new Date(remind).toISOString() : null,
+    context: $("#dContext").value,
+  }});
+  dirty = false; $("#dSaved").textContent = "Guardado ✓"; load();
+}
+$("#dSave").addEventListener("click", save);
+$("#dClose").addEventListener("click", closeDrawer);
+$("#dDelete").addEventListener("click", async () => {
+  if (!current || !confirm("¿Eliminar esta tarea?")) return;
+  await api("/api/tasks/" + current.id, { method: "DELETE" });
+  dirty = false; closeDrawer(); load();
+});
+document.addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === "s" && current) { e.preventDefault(); save(); }
+  if (e.key === "Escape" && current) closeDrawer();
+});
+
+// ---------- calendario ----------
+async function openCalendar() {
+  const { url, webcal } = await api("/api/calendar");
+  $("#calUrl").value = url;
+  $("#calWebcal").href = webcal;
+  $("#calCopy").textContent = "Copiar";
+  $("#calDialog").showModal();
+  $("#calUrl").select();
+}
+$("#calCopy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("#calUrl").value); }
+  catch { $("#calUrl").select(); document.execCommand("copy"); }
+  $("#calCopy").textContent = "Copiada ✓";
+});
+$("#calClose").addEventListener("click", () => $("#calDialog").close());
+
+// ---------- notificaciones push ----------
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isStandalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const pushSupported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+let vapidKey = null;
+
+const b64ToBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+const sameKey = (buf, key) => { const a = new Uint8Array(buf || []), b = b64ToBytes(key); return a.length === b.length && a.every((x, i) => x === b[i]); };
+
+async function currentSub() {
+  if (!pushSupported) return null;
+  const reg = await navigator.serviceWorker.ready;
+  return reg.pushManager.getSubscription();
+}
+
+// Estado: no soportadas | bloqueadas | activadas | desactivadas
+async function pushStatus() {
+  if (!pushSupported) return "no soportadas";
+  if (Notification.permission === "denied") return "bloqueadas";
+  const sub = await currentSub();
+  return sub && Notification.permission === "granted" ? "activadas" : "desactivadas";
+}
+
+async function renderPush() {
+  const st = await pushStatus();
+  $("#pushState").textContent = st[0].toUpperCase() + st.slice(1);
+  $("#pushState").className = "state " + (st === "activadas" ? "ok" : st === "desactivadas" ? "" : "bad");
+  $("#pushChip").textContent = st === "activadas" ? "on" : "";
+  $("#pushOn").hidden = st !== "desactivadas";
+  $("#pushOff").hidden = $("#pushTest").hidden = st !== "activadas";
+  let help = "";
+  if (isIOS && !isStandalone) help = "En iPhone/iPad: toca Compartir → <b>Agregar a pantalla de inicio</b>, abre Notas desde ese ícono y activa las notificaciones ahí (requiere iOS 16.4 o superior).";
+  else if (st === "no soportadas") help = "Este navegador no soporta notificaciones push.";
+  else if (st === "bloqueadas") help = "Las bloqueaste para este sitio. Permítelas en la configuración del sitio del navegador (ícono junto a la dirección) y vuelve a abrir este diálogo.";
+  else if (st === "activadas") help = "El sonido es el de notificaciones del sistema: revisa que no esté en silencio ni en modo No molestar.";
+  $("#pushHelp").innerHTML = help; $("#pushHelp").hidden = !help;
+}
+
+async function openPush() {
+  $("#pushDialog").showModal();
+  await renderPush();
+  // Se pide la clave antes del clic: Safari exige pedir permiso directamente en el gesto del usuario.
+  if (pushSupported && !vapidKey) api("/api/push/key").then(r => vapidKey = r.key).catch(() => {});
+}
+
+async function subscribePush() {
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") return renderPush();
+  try {
+    if (!vapidKey) vapidKey = (await api("/api/push/key")).key;
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (sub && !sameKey(sub.options.applicationServerKey, vapidKey)) { await sub.unsubscribe(); sub = null; }
+    sub = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(vapidKey) });
+    await api("/api/push/subscribe", { method: "POST", body: sub.toJSON() });
+  } catch (e) { if (e.message !== "401") alert("No se pudieron activar: " + e.message); }
+  renderPush();
+}
+
+$("#pushOn").addEventListener("click", subscribePush);
+$("#pushOff").addEventListener("click", async () => {
+  const sub = await currentSub();
+  if (sub) { await api("/api/push/unsubscribe", { method: "POST", body: { endpoint: sub.endpoint } }); await sub.unsubscribe(); }
+  renderPush();
+});
+$("#pushTest").addEventListener("click", async () => {
+  const r = await api("/api/push/test", { method: "POST" });
+  $("#pushTest").textContent = r.sent ? `Enviada a ${r.sent} dispositivo(s) ✓` : "No se envió a ningún dispositivo";
+  setTimeout(() => $("#pushTest").textContent = "Enviar prueba", 4000);
+});
+$("#pushClose").addEventListener("click", () => $("#pushDialog").close());
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").then(async () => {
+    // Re-registra la suscripción existente por si el backend la borró o cambió de clave.
+    const sub = await currentSub();
+    if (sub && Notification.permission === "granted") api("/api/push/subscribe", { method: "POST", body: sub.toJSON() }).catch(() => {});
+    renderPush();
+  }).catch(() => {});
+  // Clic en una notificación con la app ya abierta: el service worker pide abrir la tarea.
+  navigator.serviceWorker.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "abrir-tarea") openTask(e.data.id).catch(() => {});
+  });
+} else renderPush();
+
+load();
+
+// /?tarea=<id> abre el panel de esa tarea (enlaces del calendario y notificaciones)
+const tareaParam = new URLSearchParams(location.search).get("tarea");
+if (/^\d+$/.test(tareaParam || "")) {
+  history.replaceState(null, "", location.pathname);
+  openTask(tareaParam).catch(() => {});
+}
+</script>
+</body>
+</html>

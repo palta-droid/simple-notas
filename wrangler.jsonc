@@ -1,0 +1,13 @@
+{
+  "name": "notas",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-09-01",
+  "vars": { "TZ": "America/Santiago" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "notas-db", "database_id": "d6c9f6f8-6f84-407c-8d1a-1a211adf868b", "migrations_dir": "migrations" }
+  ],
+  // Archivos públicos de la PWA (manifest, service worker, íconos). Se sirven antes que el Worker y sin login.
+  "assets": { "directory": "./public" },
+  // Cada minuto: scheduled() envía los recordatorios vencidos por Web Push.
+  "triggers": { "crons": ["* * * * *"] }
+}

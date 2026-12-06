@@ -1,0 +1,46 @@
+# Dependencias
+node_modules/
+
+# Secretos y variables locales (nunca commitear)
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+!.env.example
+
+# Cloudflare Wrangler (estado local de D1/KV, caché, builds)
+.wrangler/
+.mf/
+dist/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+wrangler-*.log
+
+# Cobertura y caché de herramientas
+coverage/
+.nyc_output/
+.cache/
+.eslintcache
+*.tsbuildinfo
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+*:Zone.Identifier
+
+# Editores / IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Claude Code (configuración local personal)
+CLAUDE.local.md
+.claude/settings.local.json
