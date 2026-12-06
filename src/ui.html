@@ -20,9 +20,10 @@
     :root{ --bg:#161614; --panel:#1f1f1c; --ink:#ecebe6; --muted:#9b998f; --line:#33322d; }
   }
   *{box-sizing:border-box}
+  html{background:var(--bg);color-scheme:light dark}
   body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
   button,input,select,textarea{font:inherit;color:inherit}
-  .app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+  .app{display:grid;grid-template-columns:220px 1fr;min-height:100vh;min-height:100dvh}
   nav{padding:20px 14px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
   nav h1{font-size:18px;margin:0 8px 14px;letter-spacing:-.01em}
   nav button{all:unset;cursor:pointer;padding:7px 10px;border-radius:7px;display:flex;justify-content:space-between;font-size:15px}
@@ -109,7 +110,7 @@
   .calgrid .ev.late{font-weight:600}
   .calgrid .more{font-size:12px;color:var(--muted);padding:0 4px}
   /* editor */
-  .drawer{position:fixed;top:0;right:0;height:100vh;width:min(560px,100vw);background:var(--panel);border-left:1px solid var(--line);
+  .drawer{position:fixed;top:0;right:0;height:100vh;height:100dvh;width:min(560px,100vw);background:var(--panel);border-left:1px solid var(--line);
     transform:translateX(100%);visibility:hidden;transition:transform .18s ease,visibility .18s;display:flex;flex-direction:column;z-index:5}
   .drawer.open{transform:none;visibility:visible;box-shadow:-8px 0 30px #0002}
   .drawer header{display:flex;gap:10px;align-items:flex-start;padding:18px 16px 14px 20px;border-bottom:1px solid var(--line)}
