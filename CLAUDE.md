@@ -26,8 +26,9 @@ src/ui.html              # interfaz web, importada como módulo de texto
 public/                  # PWA pública: manifest.webmanifest, sw.js, íconos
 migrations/0001_init.sql # esquema D1 (tabla tasks)
 migrations/0002_push.sql # tabla push_subscriptions + columna tasks.notified_at
-migrations/0003_tags.sql # tablas tags (nombre + color) y task_tags (N:M)
-migrations/0004_resume.sql # columna tasks.resume (resumen corto para la tarjeta)
+migrations/0003_due.sql # columna tasks.due_at (vencimiento opcional)
+migrations/0004_tags.sql # tablas tags (nombre + color) y task_tags (N:M)
+migrations/0005_resume.sql # columna tasks.resume (resumen corto para la tarjeta)
 scripts/generate-vapid.mjs # genera las claves VAPID
 scripts/generate-icons.mjs # regenera los PNG de public/ (sin dependencias)
 wrangler.jsonc           # config: binding DB, var TZ, assets, cron "* * * * *"
