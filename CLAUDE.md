@@ -110,6 +110,7 @@ Reglas:
 - `notified_at` solo se escribe con `saveTask(env, input, { system: true })` (el cron); la API y el MCP no pueden fijarlo. Marcarlo no cambia `updated_at`. Si cambia `remind_at` o la tarea pasa de completada a pendiente, `saveTask()` lo vuelve a NULL para que avise de nuevo.
 - Las listas no devuelven `context`, sino `context_len`, para mantener las respuestas livianas.
 - Un cambio de esquema = una nueva migración `migrations/000N_*.sql`. Nunca edites una migración ya aplicada.
+- Los nombres de archivo de `migrations/` son la clave de `d1_migrations`: numera con el siguiente número libre y no repitas uno. Si renombras una migración ya aplicada, actualiza la fila (`UPDATE d1_migrations SET name='…'`, en local y con `d1 execute --remote` en producción) en vez de re-aplicarla; un `ADD COLUMN` fallaría y un `IF NOT EXISTS` dejaría filas duplicadas.
 
 ## Herramientas MCP (en `TOOLS` y `callTool`)
 - `buscar_tareas`: query, status, project, tag, priority, remind_before, limit
