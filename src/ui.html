@@ -140,6 +140,15 @@
   li.done .chk{background:var(--pc)}
   .chk .i{display:none;width:12px;height:12px;stroke-width:3.4;color:#fff}
   li.done .chk .i{display:block}
+  /* botones para copiar prompts de la tarea (aparecen al pasar el mouse) */
+  li.task{padding-right:78px}
+  .task-acts{position:absolute;top:8px;right:8px;display:flex;gap:2px;opacity:0;transition:opacity .12s}
+  li.task:hover .task-acts,.task-acts:focus-within{opacity:1}
+  .cp{all:unset;width:28px;height:28px;display:grid;place-items:center;border-radius:7px;color:var(--muted);cursor:pointer;
+    transition:background .12s,color .12s}
+  .cp .i{width:15px;height:15px}
+  .cp:hover{background:var(--line);color:var(--ink)}
+  @media (hover:none){.task-acts{opacity:.6}}
   .task .title{font-size:15.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
   .task .resume{font-size:13.5px;line-height:1.5;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
   li.done .title{text-decoration:line-through;color:var(--muted)}
@@ -287,7 +296,7 @@
     .top{flex-wrap:wrap}
     .top select{min-height:46px}
     #list{gap:8px}
-    li.task{padding:12px 12px}
+    li.task{padding:12px 76px 12px 12px}
     .calgrid .day{min-height:64px;padding:2px}
     .calgrid .ev{font-size:11.5px;padding:0 3px}
     /* barra inferior */
@@ -346,6 +355,7 @@
   <symbol id="i-alarm" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/></symbol>
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+  <symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
@@ -626,7 +636,11 @@ async function load() {
         <div class="title">${esc(t.title)}</div>
         ${t.resume ? `<div class="resume">${esc(t.resume)}</div>` : ""}
         ${meta ? `<div class="meta">${meta}</div>` : ""}
-      </div></li>`;
+      </div>
+      <span class="task-acts">
+        <button class="cp" data-copy="${t.id}" data-mode="consulta" title="Copiar prompt: ver en qué va la tarea" aria-label="Copiar prompt para consultar la tarea"><svg class="i" aria-hidden="true"><use href="#i-question"/></svg></button>
+        <button class="cp" data-copy="${t.id}" data-mode="avanzar" title="Copiar prompt: retomar y avanzar" aria-label="Copiar prompt para retomar y avanzar en la tarea"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
+      </span></li>`;
   }).join("");
   loadSidebar();
 }
@@ -697,6 +711,22 @@ $("#addForm").addEventListener("submit", async (e) => {
   $("#addInput").value = ""; load();
 });
 
+// Copia texto al portapapeles (con respaldo para navegadores sin Clipboard API).
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return; } catch {}
+  const ta = document.createElement("textarea");
+  ta.value = text; ta.style.position = "fixed"; ta.style.top = "-1000px";
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); } finally { ta.remove(); }
+}
+// Textos que se pegan en un LLM con el conector MCP de Notas.
+function promptTarea(id, mode) {
+  if (mode === "avanzar") {
+    return `Retoma la tarea #${id} con el MCP de Notas: lee su contexto con leer_contexto, identifica lo que falta y continúa desde ahí. Si hay avances, actualiza el contexto de la tarea con escribir_contexto.`;
+  }
+  return `Lee la tarea #${id} con el MCP de Notas (leer_contexto) y ayúdame a retomarla: dime en qué quedó, qué falta y cuál sería el siguiente paso.`;
+}
+
 $("#list").addEventListener("click", async (e) => {
   const chk = e.target.closest("[data-chk]");
   if (chk) {
@@ -705,6 +735,14 @@ $("#list").addEventListener("click", async (e) => {
     const status = li.classList.contains("done") ? "pendiente" : "completada";
     await api("/api/tasks/" + chk.dataset.chk, { method: "PATCH", body: { status } });
     return load();
+  }
+  const cp = e.target.closest("[data-copy]");
+  if (cp) {
+    e.stopPropagation();
+    const avanzar = cp.dataset.mode === "avanzar";
+    await copyText(promptTarea(cp.dataset.copy, cp.dataset.mode));
+    showToast(avanzar ? "Prompt copiado: retomar y avanzar" : "Prompt copiado: ver en qué va");
+    return;
   }
   const li = e.target.closest("li.task"); if (li) openTask(li.dataset.id);
 });
@@ -875,8 +913,7 @@ async function loadCalendar() {
   $("#calCopy").textContent = "Copiar";
 }
 $("#calCopy").addEventListener("click", async () => {
-  try { await navigator.clipboard.writeText($("#calUrl").value); }
-  catch { $("#calUrl").select(); document.execCommand("copy"); }
+  await copyText($("#calUrl").value);
   $("#calCopy").textContent = "Copiada ✓";
 });
 
