@@ -564,6 +564,9 @@ function fmt(iso) {
   if (d.toDateString() === tmrw.toDateString()) return "Mañana " + time;
   return d.toLocaleDateString("es-CL", { day: "numeric", month: "short" }) + " " + time;
 }
+function fmtDateTime(iso) {
+  return new Date(iso).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" });
+}
 function endOfToday() { const d = new Date(); d.setHours(23, 59, 59, 999); return d.toISOString(); }
 function toLocalInput(iso) {
   if (!iso) return "";
@@ -793,7 +796,9 @@ async function openTask(id) {
   $("#dDue").value = toLocalInput(current.due_at);
   $("#dContext").value = current.context || "";
   curTags = [...(current.tags || [])]; $("#dTagInput").value = ""; renderDTags();
-  $("#dMeta").textContent = "#" + current.id + " · creada " + new Date(current.created_at).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" });
+  const meta = ["#" + current.id, "creada " + fmtDateTime(current.created_at)];
+  if (current.completed_at) meta.push("completada " + fmtDateTime(current.completed_at));
+  $("#dMeta").textContent = meta.join(" · ");
   $("#dCopyAsk").dataset.copy = current.id; $("#dCopyGo").dataset.copy = current.id;
   $("#dSaved").textContent = ""; dirty = false;
   setMode(current.context ? "view" : "edit");
