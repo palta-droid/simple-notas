@@ -151,6 +151,9 @@
   @media (hover:none){.task-acts{opacity:.6}}
   .task .title{font-size:15.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
   .task .resume{font-size:13.5px;line-height:1.5;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+  /* id de la tarea, discreto al final de la fila de metadatos (esquina inferior derecha) */
+  .meta .tid{margin-left:auto;font-size:11px;line-height:1;color:var(--muted);opacity:.55;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;user-select:all}
   li.done .title{text-decoration:line-through;color:var(--muted)}
   .meta{display:flex;gap:6px 10px;font-size:13px;color:var(--muted);margin-top:7px;flex-wrap:wrap;align-items:center}
   .meta>span{display:inline-flex;align-items:center;gap:5px}
@@ -636,13 +639,14 @@ async function load() {
       t.project ? `<span class="proj">${esc(t.project)}</span>` : "",
       (t.tags || []).map(g => tagChip(g)).join(""),
       t.context_len ? '<span><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>contexto</span>' : "",
+      `<span class="tid" title="id ${t.id}">${t.id}</span>`,
     ].join("");
     return `<li class="task ${t.status === "completada" ? "done" : ""}" style="--pc:${PCOL[t.priority]}" data-id="${t.id}">
       <button class="chk" data-chk="${t.id}" aria-label="Completar"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></button>
       <div style="min-width:0;flex:1">
         <div class="title">${esc(t.title)}</div>
         ${t.resume ? `<div class="resume">${esc(t.resume)}</div>` : ""}
-        ${meta ? `<div class="meta">${meta}</div>` : ""}
+        <div class="meta">${meta}</div>
       </div>
       <span class="task-acts">
         <button class="cp" data-copy="${t.id}" data-mode="consulta" title="Copiar prompt: ver en qué va la tarea" aria-label="Copiar prompt para consultar la tarea"><svg class="i" aria-hidden="true"><use href="#i-question"/></svg></button>
