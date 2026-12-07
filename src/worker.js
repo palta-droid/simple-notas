@@ -117,7 +117,7 @@ function buildIcs(tasks, origin) {
 const TAGS_COL =
   "(SELECT group_concat(g.name, char(31)) FROM task_tags tt JOIN tags g ON g.id = tt.tag_id WHERE tt.task_id = tasks.id) AS tags_raw";
 const LIST_COLS =
-  `id, title, project, priority, status, remind_at, due_at, created_at, updated_at, completed_at, length(context) AS context_len, ${TAGS_COL}`;
+  `id, title, resume, project, priority, status, remind_at, due_at, created_at, updated_at, completed_at, length(context) AS context_len, ${TAGS_COL}`;
 
 function parseTags(row) {
   if (!row) return row;
@@ -129,6 +129,7 @@ function parseTags(row) {
 
 const TAG_PALETTE = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6", "#3b82f6", "#8b5cf6", "#ec4899", "#78716c", "#06b6d4"];
 const MAX_TAGS_PER_TASK = 10;
+const MAX_RESUME = 200;
 
 function normTagName(v) {
   const n = String(v ?? "").replace(/[\x00-\x1f]/g, " ").replace(/^#+/, "").replace(/\s+/g, " ").trim();
@@ -171,9 +172,9 @@ async function listTasks(env, { query, status = "abiertas", project, tag, priori
     args.push(String(tag).replace(/^#+/, "").trim());
   }
   if (query) {
-    where.push("(title LIKE ? OR context LIKE ? OR project LIKE ?)");
+    where.push("(title LIKE ? OR resume LIKE ? OR context LIKE ? OR project LIKE ?)");
     const q = `%${query}%`;
-    args.push(q, q, q);
+    args.push(q, q, q, q);
   }
   if (remind_before) {
     where.push("remind_at IS NOT NULL AND remind_at <= ?");
@@ -262,6 +263,11 @@ async function saveTask(env, input, { system = false } = {}) {
     fields.title = t;
   }
   if (input.project !== undefined) fields.project = String(input.project || "").trim();
+  if (input.resume !== undefined) {
+    const r = String(input.resume ?? "").replace(/\s+/g, " ").trim();
+    if (r.length > MAX_RESUME) throw new Error(`El resumen admite hasta ${MAX_RESUME} caracteres`);
+    fields.resume = r;
+  }
   if (input.priority !== undefined) {
     const p = parseInt(input.priority);
     if (!(p >= 1 && p <= 4)) throw new Error("priority debe ser 1 (urgente) a 4 (baja)");
@@ -370,11 +376,11 @@ const TOOLS = [
   {
     name: "buscar_tareas",
     description:
-      "Lista o busca tareas. Devuelve id, título, proyecto, prioridad, estado y recordatorio (sin el contexto .md).",
+      "Lista o busca tareas. Devuelve id, título, resumen, proyecto, prioridad, estado y recordatorio (sin el contexto .md).",
     inputSchema: {
       type: "object",
       properties: {
-        query: { type: "string", description: "Texto a buscar en título, proyecto o contexto" },
+        query: { type: "string", description: "Texto a buscar en título, resumen, proyecto o contexto" },
         status: { type: "string", enum: ["abiertas", "pendiente", "en_progreso", "completada", "todas"], description: "Por defecto: abiertas (pendiente + en_progreso)" },
         project: { type: "string" },
         tag: { type: "string", description: "Solo tareas con esta etiqueta" },
@@ -394,6 +400,7 @@ const TOOLS = [
       properties: {
         id: { type: "integer", description: "Omitir para crear" },
         title: { type: "string" },
+        resume: { type: ["string", "null"], description: `Resumen corto para la tarjeta (máx. ${MAX_RESUME} caracteres). null o "" para quitarlo` },
         project: { type: "string" },
         tags: { type: "array", items: { type: "string" }, description: "Etiquetas (máx. 10). Reemplaza las actuales; las nuevas se crean solas. [] quita todas" },
         priority: { type: "integer", minimum: 1, maximum: 4, description: "1 urgente … 4 baja (defecto 2)" },
@@ -427,6 +434,7 @@ const TOOLS = [
 
 function taskLine(t, tz) {
   const parts = [`#${t.id}`, t.status === "completada" ? "[x]" : t.status === "en_progreso" ? "[~]" : "[ ]", t.title];
+  if (t.resume) parts.push(`» ${t.resume}`);
   if (t.project) parts.push(`(${t.project})`);
   if (t.tags?.length) parts.push(t.tags.map((g) => `#${g.replace(/ /g, "_")}`).join(" "));
   parts.push(`P${t.priority}`);

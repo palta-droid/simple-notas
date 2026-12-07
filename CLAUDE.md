@@ -27,6 +27,7 @@ public/                  # PWA pública: manifest.webmanifest, sw.js, íconos
 migrations/0001_init.sql # esquema D1 (tabla tasks)
 migrations/0002_push.sql # tabla push_subscriptions + columna tasks.notified_at
 migrations/0003_tags.sql # tablas tags (nombre + color) y task_tags (N:M)
+migrations/0004_resume.sql # columna tasks.resume (resumen corto para la tarjeta)
 scripts/generate-vapid.mjs # genera las claves VAPID
 scripts/generate-icons.mjs # regenera los PNG de public/ (sin dependencias)
 wrangler.jsonc           # config: binding DB, var TZ, assets, cron "* * * * *"
@@ -88,6 +89,7 @@ Secrets de producción: `AUTH_TOKEN`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y 
 |---|---|---|
 | id | INTEGER PK | autoincremental |
 | title | TEXT | obligatorio |
+| resume | TEXT | resumen corto en una línea para la tarjeta, `''` = sin resumen. Máx. 200 caracteres; `saveTask()` colapsa los espacios |
 | project | TEXT | `''` = sin proyecto |
 | priority | INTEGER | 1 urgente … 4 baja (por defecto 2) |
 | status | TEXT | `pendiente` \| `en_progreso` \| `completada` (sin CHECK en la DB; se valida en `saveTask()`). «Abiertas» = todo lo que no es `completada`: lo usan el feed .ics, el cron y los conteos |
@@ -110,7 +112,7 @@ Reglas:
 
 ## Herramientas MCP (en `TOOLS` y `callTool`)
 - `buscar_tareas`: query, status, project, tag, priority, remind_before, limit
-- `guardar_tarea`: crea si no hay `id` y actualiza si lo hay; incluye el recordatorio y `tags`
+- `guardar_tarea`: crea si no hay `id` y actualiza si lo hay; incluye el recordatorio, `tags` y `resume` (resumen corto para la tarjeta, máx. 200 caracteres)
 - `leer_contexto`: id
 - `escribir_contexto`: id, content, mode = replace | append
 
@@ -131,6 +133,7 @@ Principios para modificarlas:
 
 ## UI
 - Todo vive en `src/ui.html`, sin dependencias nuevas salvo que sea imprescindible.
+- Lista de tareas: tarjetas a todo el ancho (una por fila) con una barra del color de la prioridad. Muestran el `resume` si existe, estado, fechas, proyecto, etiquetas y si hay contexto. El resumen se edita en el panel de la tarea.
 - Escapa siempre el texto del usuario con `esc()`. El Markdown se renderiza solo a través de `DOMPurify.sanitize(marked.parse(...))`.
 - Colores con variables CSS en `:root`; los temas alternativos las sobrescriben con `html[data-theme="…"]` y el modo automático usa `prefers-color-scheme`.
 - Debe funcionar en el celular (breakpoint en 700px).

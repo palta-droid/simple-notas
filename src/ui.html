@@ -67,6 +67,14 @@
   html[data-font="inter"]{ --font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif }
   html[data-font="lora"]{ --font:"Lora",Georgia,"Times New Roman",serif }
   *{box-sizing:border-box}
+  /* Scrollbars integradas con el tema (Firefox usa scrollbar-color; WebKit/Blink los pseudo-elementos). */
+  *{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 38%,transparent) transparent}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+  ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 38%,transparent);border-radius:99px;
+    border:2px solid transparent;background-clip:padding-box}
+  ::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--muted) 60%,transparent);border:2px solid transparent;background-clip:padding-box}
+  ::-webkit-scrollbar-thumb:active{background:color-mix(in srgb,var(--muted) 75%,transparent);border:2px solid transparent;background-clip:padding-box}
   [hidden]{display:none!important}
   html{background:var(--bg);color-scheme:light}
   html[data-theme="oscuro"],html[data-theme="medianoche"]{color-scheme:dark}
@@ -83,10 +91,7 @@
   nav h1 .i{color:var(--accent);stroke-width:2.6;width:19px;height:19px}
   /* la zona de navegación scrollea sola; cabecera y pie quedan fijos */
   .nscroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:2px;
-    scrollbar-width:thin;scrollbar-color:var(--line) transparent;margin:0 -6px;padding:0 6px}
-  .nscroll::-webkit-scrollbar{width:8px}
-  .nscroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}
-  .nscroll::-webkit-scrollbar-track{background:transparent}
+    margin:0 -6px;padding:0 6px}
   .nfoot{flex:none;display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
   nav button{all:unset;cursor:pointer;padding:7px 10px;border-radius:7px;display:flex;justify-content:space-between;font-size:15px}
   nav button:hover{background:var(--line)}
@@ -121,21 +126,30 @@
   .hint{font-size:13px;color:var(--muted);margin:-8px 2px 14px}
   .hint .i{width:15px;height:15px}
   ul{list-style:none;margin:0;padding:0}
-  li.task{display:flex;gap:12px;align-items:flex-start;padding:11px 6px;border-bottom:1px solid var(--line);cursor:pointer}
-  li.task:hover{background:color-mix(in srgb,var(--line) 45%,transparent)}
-  .chk{all:unset;flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--pc);margin-top:2px;cursor:pointer;display:grid;place-items:center}
+  /* Lista de tareas en tarjetas a todo el ancho, con borde izquierdo del color de la prioridad. */
+  #list{display:flex;flex-direction:column;gap:10px;margin-bottom:24px}
+  li.task{display:flex;gap:11px;align-items:flex-start;padding:13px 14px;background:var(--panel);border:1px solid var(--line);
+    border-radius:12px;cursor:pointer;position:relative;transition:border-color .12s,box-shadow .12s,transform .12s}
+  li.task::before{content:"";position:absolute;left:-1px;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--pc)}
+  li.task:hover{border-color:color-mix(in srgb,var(--pc) 40%,var(--line));box-shadow:0 2px 12px #00000014}
+  @media (hover:hover){ li.task:hover{transform:translateY(-1px)} }
+  li.task.done{opacity:.68}
+  li.task.done::before{background:var(--muted);opacity:.5}
+  .chk{all:unset;flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--pc);margin-top:1px;cursor:pointer;display:grid;place-items:center}
   .chk:hover{background:color-mix(in srgb,var(--pc) 15%,transparent)}
   li.done .chk{background:var(--pc)}
   .chk .i{display:none;width:12px;height:12px;stroke-width:3.4;color:#fff}
   li.done .chk .i{display:block}
+  .task .title{font-size:15.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+  .task .resume{font-size:13.5px;line-height:1.5;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
   li.done .title{text-decoration:line-through;color:var(--muted)}
-  .meta{display:flex;gap:10px;font-size:13.5px;color:var(--muted);margin-top:2px;flex-wrap:wrap}
+  .meta{display:flex;gap:6px 10px;font-size:13px;color:var(--muted);margin-top:7px;flex-wrap:wrap;align-items:center}
   .meta>span{display:inline-flex;align-items:center;gap:5px}
-  .meta .i{width:15px;height:15px}
+  .meta .i{width:14px;height:14px}
   .meta .prog{color:var(--p3);font-weight:600}
   .meta .late{color:var(--p1);font-weight:600}
   .meta .proj::before{content:"# "}
-  .empty{color:var(--muted);padding:30px 6px;text-align:center}
+  .empty{color:var(--muted);padding:34px 10px;text-align:center;border:1px dashed var(--line);border-radius:12px}
   /* etiquetas */
   .tag{display:inline-flex;align-items:center;gap:5px;padding:0 8px;border-radius:99px;font-size:13px;line-height:20px;color:var(--ink);
     background:color-mix(in srgb,var(--tc) 16%,transparent);border:1px solid color-mix(in srgb,var(--tc) 45%,transparent)}
@@ -207,6 +221,10 @@
   .drawer{position:fixed;top:0;right:0;height:100vh;height:100dvh;width:min(560px,100vw);background:var(--panel);border-left:1px solid var(--line);
     transform:translateX(100%);visibility:hidden;transition:transform .18s ease,visibility .18s;display:flex;flex-direction:column;z-index:5}
   .drawer.open{transform:none;visibility:visible;box-shadow:-8px 0 30px #0002}
+  /* Fondo oscurecido mientras se edita una tarea; un clic cierra el panel. */
+  .drawerbg{position:fixed;inset:0;background:#0005;z-index:4;opacity:0;pointer-events:none;transition:opacity .18s ease}
+  .drawerbg.open{opacity:1;pointer-events:auto}
+  body.locked{overflow:hidden}
   .drawer header{display:flex;gap:10px;align-items:flex-start;padding:18px 16px 14px 20px;border-bottom:1px solid var(--line)}
   .drawer .htitle{flex:1;min-width:0}
   .drawer .sub{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;padding:0 1px;color:var(--muted);font-size:13px}
@@ -219,7 +237,21 @@
   .drawer input.t{font-size:22px;line-height:1.25;font-weight:700;letter-spacing:-.01em;border:0;background:transparent;padding:4px 0;width:100%;min-width:0;text-overflow:ellipsis}
   .drawer input.t:focus{outline:none;border-bottom:2px solid var(--accent)}
   .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .row .full{grid-column:1/-1}
   label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:5px;min-width:0}
+  /* Campo con rótulo que no puede ser <label>: puede contener botones (el clic los activaría). */
+  .fld{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:5px;min-width:0}
+  /* Prioridad: botones segmentados, cada nivel con su color. */
+  .prios{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+  .pr{all:unset;box-sizing:border-box;cursor:pointer;min-height:40px;padding:0 4px;border:1px solid var(--line);border-radius:8px;
+    background:var(--bg);display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;font-weight:600;
+    color:var(--muted);white-space:nowrap;transition:background .12s,border-color .12s,color .12s}
+  .pr::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--pc);flex:none}
+  .pr.p1{--pc:var(--p1)} .pr.p2{--pc:var(--p2)} .pr.p3{--pc:var(--p3)} .pr.p4{--pc:var(--p4)}
+  .pr:hover{border-color:color-mix(in srgb,var(--pc) 50%,var(--line))}
+  .pr.on{color:var(--ink);background:color-mix(in srgb,var(--pc) 14%,var(--bg));border-color:color-mix(in srgb,var(--pc) 60%,transparent)}
+  .pr:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+  @media (max-width:380px){ .prios{grid-template-columns:repeat(2,minmax(0,1fr))} }
   label input,label select{width:100%;min-width:0;max-width:100%;min-height:40px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
   label input:focus,label select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
   input[type=datetime-local]{-webkit-appearance:none;appearance:none}
@@ -232,6 +264,15 @@
   .md{border:1px solid var(--line);border-radius:9px;padding:4px 16px;min-height:300px;overflow:auto}
   .md pre{background:var(--bg);padding:10px;border-radius:7px;overflow:auto}
   .md code{font-size:14px}
+  /* En pantallas grandes el editor aprovecha el espacio: panel más ancho y más aire. */
+  @media (min-width:900px){
+    .drawer{width:clamp(620px,55vw,960px)}
+    .drawer header{padding:22px 22px 16px 26px}
+    .drawer .body{padding:22px 26px;gap:16px}
+    .drawer .foot{padding:12px 22px}
+    .drawer input.t{font-size:24px}
+    .drawer textarea,.drawer .md{min-height:380px}
+  }
   .btn{all:unset;cursor:pointer;padding:7px 13px;border-radius:8px;font-size:15px}
   .btn.primary{background:var(--ink);color:var(--bg)}
   .btn.ghost:hover{background:var(--line)}
@@ -245,6 +286,8 @@
     .top input{width:140px}
     .top{flex-wrap:wrap}
     .top select{min-height:46px}
+    #list{gap:8px}
+    li.task{padding:12px 12px}
     .calgrid .day{min-height:64px;padding:2px}
     .calgrid .ev{font-size:11.5px;padding:0 3px}
     /* barra inferior */
@@ -411,6 +454,7 @@
   </div>
 </div>
 
+<div class="drawerbg" id="drawerBg" aria-hidden="true"></div>
 <aside class="drawer" id="drawer" aria-hidden="true">
   <header>
     <div class="htitle">
@@ -421,19 +465,27 @@
   </header>
   <div class="body">
     <div class="row">
+      <div class="fld full"><span id="prioLabel">Prioridad</span>
+        <div class="prios" id="dPriority" role="group" aria-labelledby="prioLabel">
+          <button type="button" class="pr p1" data-p="1" aria-pressed="false">Urgente</button>
+          <button type="button" class="pr p2" data-p="2" aria-pressed="false">Alta</button>
+          <button type="button" class="pr p3" data-p="3" aria-pressed="false">Media</button>
+          <button type="button" class="pr p4" data-p="4" aria-pressed="false">Baja</button>
+        </div>
+      </div>
       <label>Proyecto <input id="dProject" list="projList"></label>
-      <label>Prioridad
-        <select id="dPriority"><option value="1">1 · Urgente</option><option value="2">2 · Alta</option><option value="3">3 · Media</option><option value="4">4 · Baja</option></select>
-      </label>
-      <label>Recordatorio <input type="datetime-local" id="dRemind"></label>
-      <label>Vencimiento <input type="datetime-local" id="dDue"></label>
       <label>Estado
         <select id="dStatus"><option value="pendiente">Pendiente</option><option value="en_progreso">En progreso</option><option value="completada">Completada</option></select>
       </label>
+      <label>Recordatorio <input type="datetime-local" id="dRemind"></label>
+      <label>Vencimiento <input type="datetime-local" id="dDue"></label>
     </div>
-    <label>Etiquetas
-      <div class="tagbox" id="dTagBox"><input id="dTagInput" list="tagList" placeholder="Agregar etiqueta…" autocomplete="off" maxlength="32"></div>
+    <label>Resumen
+      <input id="dResume" maxlength="200" autocomplete="off" placeholder="Una línea para la tarjeta (opcional)">
     </label>
+    <div class="fld" id="dTagField"><span>Etiquetas</span>
+      <div class="tagbox" id="dTagBox"><input id="dTagInput" list="tagList" placeholder="Agregar etiqueta…" autocomplete="off" maxlength="32"></div>
+    </div>
     <div class="ctxbar">
       <strong>Contexto (.md)</strong>
       <button class="tab on" data-mode="edit">Editar</button>
@@ -559,17 +611,22 @@ async function load() {
   else list.innerHTML = tasks.map(t => {
     const late = t.remind_at && t.status !== "completada" && new Date(t.remind_at) < new Date();
     const dueLate = t.due_at && t.status !== "completada" && new Date(t.due_at) < new Date();
-    return `<li class="task ${t.status === "completada" ? "done" : ""}" data-id="${t.id}">
-      <button class="chk" style="--pc:${PCOL[t.priority]}" data-chk="${t.id}" aria-label="Completar"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></button>
-      <div><div class="title">${esc(t.title)}</div>
-        <div class="meta">
-          ${t.status === "en_progreso" ? '<span class="prog"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>En progreso</span>' : ""}
-          ${t.remind_at ? `<span class="${late ? "late" : ""}"><svg class="i" aria-hidden="true"><use href="#i-alarm"/></svg>${fmt(t.remind_at)}</span>` : ""}
-          ${t.due_at ? `<span class="${dueLate ? "late" : ""}"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>${fmt(t.due_at)}</span>` : ""}
-          ${t.project ? `<span class="proj">${esc(t.project)}</span>` : ""}
-          ${(t.tags || []).map(g => tagChip(g)).join("")}
-          ${t.context_len ? '<span><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>contexto</span>' : ""}
-        </div></div></li>`;
+    // Todo el detalle en una sola fila (se acomoda sola al ancho de la tarjeta).
+    const meta = [
+      t.status === "en_progreso" ? '<span class="prog"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>En progreso</span>' : "",
+      t.remind_at ? `<span class="${late ? "late" : ""}"><svg class="i" aria-hidden="true"><use href="#i-alarm"/></svg>${fmt(t.remind_at)}</span>` : "",
+      t.due_at ? `<span class="${dueLate ? "late" : ""}"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>${fmt(t.due_at)}</span>` : "",
+      t.project ? `<span class="proj">${esc(t.project)}</span>` : "",
+      (t.tags || []).map(g => tagChip(g)).join(""),
+      t.context_len ? '<span><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>contexto</span>' : "",
+    ].join("");
+    return `<li class="task ${t.status === "completada" ? "done" : ""}" style="--pc:${PCOL[t.priority]}" data-id="${t.id}">
+      <button class="chk" data-chk="${t.id}" aria-label="Completar"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></button>
+      <div style="min-width:0;flex:1">
+        <div class="title">${esc(t.title)}</div>
+        ${t.resume ? `<div class="resume">${esc(t.resume)}</div>` : ""}
+        ${meta ? `<div class="meta">${meta}</div>` : ""}
+      </div></li>`;
   }).join("");
   loadSidebar();
 }
@@ -653,12 +710,27 @@ $("#list").addEventListener("click", async (e) => {
 });
 
 // ---------- editor ----------
+// Prioridad como grupo de botones (reemplaza al <select>).
+function setPriority(p) {
+  $("#dPriority").querySelectorAll("[data-p]").forEach(b => {
+    const on = +b.dataset.p === +p;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+}
+$("#dPriority").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-p]"); if (!b) return;
+  setPriority(b.dataset.p);
+  dirty = true; $("#dSaved").textContent = "";
+});
+
 async function openTask(id) {
   if (dirty && !confirm("Hay cambios sin guardar. ¿Descartarlos?")) return;
   current = await api("/api/tasks/" + id);
   $("#dTitle").value = current.title;
+  $("#dResume").value = current.resume || "";
   $("#dProject").value = current.project || "";
-  $("#dPriority").value = current.priority;
+  setPriority(current.priority);
   $("#dStatus").value = current.status;
   $("#dRemind").value = toLocalInput(current.remind_at);
   $("#dDue").value = toLocalInput(current.due_at);
@@ -668,10 +740,12 @@ async function openTask(id) {
   $("#dSaved").textContent = ""; dirty = false;
   setMode(current.context ? "view" : "edit");
   $("#drawer").classList.add("open"); $("#drawer").setAttribute("aria-hidden", "false");
+  $("#drawerBg").classList.add("open"); document.body.classList.add("locked");
 }
 function closeDrawer() {
   if (dirty && !confirm("Hay cambios sin guardar. ¿Descartarlos?")) return;
   dirty = false; $("#drawer").classList.remove("open"); $("#drawer").setAttribute("aria-hidden", "true"); current = null;
+  $("#drawerBg").classList.remove("open"); document.body.classList.remove("locked");
 }
 function setMode(m) {
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.mode === m));
@@ -701,6 +775,10 @@ $("#dTagBox").addEventListener("click", (e) => {
   const rm = e.target.closest("[data-rm]");
   if (rm) { curTags.splice(+rm.dataset.rm, 1); dirty = true; $("#dSaved").textContent = ""; renderDTags(); }
   else $("#dTagInput").focus();
+});
+// Clic en el texto «Etiquetas»: enfoca el campo (ya no borra nada).
+document.querySelector("#dTagField").addEventListener("click", (e) => {
+  if (!e.target.closest("#dTagBox")) $("#dTagInput").focus();
 });
 $("#dTagInput").addEventListener("keydown", (e) => {
   if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addDTag(); }
@@ -752,14 +830,14 @@ $("#tagAdd").addEventListener("click", async () => {
 });
 $("#tagNewName").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#tagAdd").click(); });
 $("#tagClose").addEventListener("click", () => $("#tagDialog").close());
-["#dTitle", "#dProject", "#dPriority", "#dStatus", "#dRemind", "#dDue", "#dContext"].forEach(s =>
+["#dTitle", "#dResume", "#dProject", "#dStatus", "#dRemind", "#dDue", "#dContext"].forEach(s =>
   $(s).addEventListener("input", () => { dirty = true; $("#dSaved").textContent = ""; }));
 
 async function save() {
   if (!current) return;
   const remind = $("#dRemind").value, due = $("#dDue").value;
   current = await api("/api/tasks/" + current.id, { method: "PATCH", body: {
-    title: $("#dTitle").value, project: $("#dProject").value, priority: +$("#dPriority").value,
+    title: $("#dTitle").value, resume: $("#dResume").value, project: $("#dProject").value, priority: +($("#dPriority .on")?.dataset.p || 2),
     status: $("#dStatus").value, remind_at: remind ? new Date(remind).toISOString() : null,
     due_at: due ? new Date(due).toISOString() : null,
     tags: curTags,
@@ -769,6 +847,7 @@ async function save() {
 }
 $("#dSave").addEventListener("click", save);
 $("#dClose").addEventListener("click", closeDrawer);
+$("#drawerBg").addEventListener("click", closeDrawer);
 $("#dDelete").addEventListener("click", async () => {
   if (!current || !confirm("¿Eliminar esta tarea?")) return;
   await api("/api/tasks/" + current.id, { method: "DELETE" });
