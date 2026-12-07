@@ -239,6 +239,9 @@
   .drawer .sub{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;padding:0 1px;color:var(--muted);font-size:13px}
   .drawer .close{flex:none;width:44px;height:44px;display:grid;place-items:center;font-size:22px;border-radius:10px;border:1px solid var(--line);padding:0}
   .drawer .close .i{width:20px;height:20px}
+  .drawer .hdract{flex:none;display:flex;gap:2px;margin-top:6px}
+  .drawer .cp{width:34px;height:34px}
+  .drawer .cp .i{width:17px;height:17px}
   .drawer .foot{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid var(--line);background:var(--panel)}
   .drawer .foot .btn{padding:8px 16px;font-weight:600}
   .drawer .foot .danger{border:1px solid color-mix(in srgb,var(--p1) 40%,transparent);padding:8px 12px;line-height:1}
@@ -470,6 +473,10 @@
     <div class="htitle">
       <input class="t" id="dTitle" placeholder="Título de la tarea">
       <div class="sub"><span id="dMeta"></span><span class="saved" id="dSaved"></span></div>
+    </div>
+    <div class="hdract">
+      <button class="cp" id="dCopyAsk" data-mode="consulta" title="Copiar prompt: ver en qué va la tarea" aria-label="Copiar prompt para consultar la tarea"><svg class="i" aria-hidden="true"><use href="#i-question"/></svg></button>
+      <button class="cp" id="dCopyGo" data-mode="avanzar" title="Copiar prompt: retomar y avanzar" aria-label="Copiar prompt para retomar y avanzar en la tarea"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
     </div>
     <button class="btn ghost close" id="dClose" aria-label="Cerrar"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
@@ -727,6 +734,14 @@ function promptTarea(id, mode) {
   return `Lee la tarea #${id} con el MCP de Notas (leer_contexto) y ayúdame a retomarla: dime en qué quedó, qué falta y cuál sería el siguiente paso.`;
 }
 
+// Copia el prompt de una tarea y avisa con un toast según el modo.
+async function copiarPrompt(el) {
+  const mode = el.dataset.mode;
+  if (!el.dataset.copy) return;
+  await copyText(promptTarea(el.dataset.copy, mode));
+  showToast(mode === "avanzar" ? "Prompt copiado: retomar y avanzar" : "Prompt copiado: ver en qué va");
+}
+
 $("#list").addEventListener("click", async (e) => {
   const chk = e.target.closest("[data-chk]");
   if (chk) {
@@ -739,9 +754,7 @@ $("#list").addEventListener("click", async (e) => {
   const cp = e.target.closest("[data-copy]");
   if (cp) {
     e.stopPropagation();
-    const avanzar = cp.dataset.mode === "avanzar";
-    await copyText(promptTarea(cp.dataset.copy, cp.dataset.mode));
-    showToast(avanzar ? "Prompt copiado: retomar y avanzar" : "Prompt copiado: ver en qué va");
+    await copiarPrompt(cp);
     return;
   }
   const li = e.target.closest("li.task"); if (li) openTask(li.dataset.id);
@@ -775,6 +788,7 @@ async function openTask(id) {
   $("#dContext").value = current.context || "";
   curTags = [...(current.tags || [])]; $("#dTagInput").value = ""; renderDTags();
   $("#dMeta").textContent = "#" + current.id + " · creada " + new Date(current.created_at).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" });
+  $("#dCopyAsk").dataset.copy = current.id; $("#dCopyGo").dataset.copy = current.id;
   $("#dSaved").textContent = ""; dirty = false;
   setMode(current.context ? "view" : "edit");
   $("#drawer").classList.add("open"); $("#drawer").setAttribute("aria-hidden", "false");
@@ -886,6 +900,8 @@ async function save() {
 $("#dSave").addEventListener("click", save);
 $("#dClose").addEventListener("click", closeDrawer);
 $("#drawerBg").addEventListener("click", closeDrawer);
+$("#dCopyAsk").addEventListener("click", () => copiarPrompt($("#dCopyAsk")));
+$("#dCopyGo").addEventListener("click", () => copiarPrompt($("#dCopyGo")));
 $("#dDelete").addEventListener("click", async () => {
   if (!current || !confirm("¿Eliminar esta tarea?")) return;
   await api("/api/tasks/" + current.id, { method: "DELETE" });

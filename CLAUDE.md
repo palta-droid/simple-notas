@@ -134,7 +134,7 @@ Principios para modificarlas:
 ## UI
 - Todo vive en `src/ui.html`, sin dependencias nuevas salvo que sea imprescindible.
 - Lista de tareas: tarjetas a todo el ancho (una por fila) con una barra del color de la prioridad. Muestran el `resume` si existe, estado, fechas, proyecto, etiquetas y si hay contexto. El resumen se edita en el panel de la tarea.
-- Al pasar el mouse por una tarjeta aparecen dos botones que copian al portapapeles un prompt para pegarle a un LLM con el MCP conectado: uno para consultar en qué va la tarea (`?`) y otro para retomarla y avanzar (`▶`). Ambos textos viven en `promptTarea(id, mode)`.
+- Al pasar el mouse por una tarjeta aparecen dos botones que copian al portapapeles un prompt para pegarle a un LLM con el MCP conectado: uno para consultar en qué va la tarea (`?`) y otro para retomarla y avanzar (`▶`). Los mismos dos botones están en el encabezado del panel de la tarea. Ambos textos viven en `promptTarea(id, mode)`.
 - Escapa siempre el texto del usuario con `esc()`. El Markdown se renderiza solo a través de `DOMPurify.sanitize(marked.parse(...))`.
 - Colores con variables CSS en `:root`; los temas alternativos las sobrescriben con `html[data-theme="…"]` y el modo automático usa `prefers-color-scheme`.
 - Debe funcionar en el celular (breakpoint en 700px).
